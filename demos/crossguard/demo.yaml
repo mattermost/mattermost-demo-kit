@@ -1,0 +1,201 @@
+# CrossGuard: Typhoon Kestrel. The single source of truth for this demo:
+# the stack, the stage, the cast and the script. See docs/script-format.md.
+#
+# Windows: low (Sam Ortiz's session), guard (the stand-in guard's panel), high
+# (Alex Morgan's session). Other cast members act through the API.
+# Post text uses :shortcode: emoji only: a raw Unicode emoji fails the
+# infodas-sgwx charset at the guard.
+
+# The stand-in guard validates against the plugin's own schema, so the demo needs the source.
+# Set CROSSGUARD_REPO in local.env to use an existing checkout instead.
+sources:
+  CROSSGUARD_REPO: {git: "https://github.com/MattermostFederal/mattermost-plugin-crossguard.git", ref: v0.6.1}
+
+meta:
+  title: "CrossGuard: Typhoon Kestrel"
+  slug: crossguard-demo
+  voice: am_michael
+  speed: 1.0
+  narration_tail_s: 0.6
+  thumbnail: {scene: s4, offset_s: 9}
+
+stack:
+  project: crossguard-demo
+  image: mattermostdevelopment/mattermost-enterprise-edition:c894983
+  license: ${DEMO_LICENSE:-}
+  subnet: 192.168.79.0/24
+  plugins:
+    - release: {repo: MattermostFederal/mattermost-plugin-crossguard, tag: v0.6.1, asset: "crossguard-*.tar.gz"}
+  env:
+    MM_CONNECTEDWORKSPACESSETTINGS_ENABLESHAREDCHANNELS: "true"
+    MM_CONNECTEDWORKSPACESSETTINGS_ENABLEREMOTECLUSTERSERVICE: "true"
+    MM_EXPERIMENTALSETTINGS_ENABLESHAREDCHANNELS: "true"
+    MM_EXPERIMENTALSETTINGS_ENABLEREMOTECLUSTERSERVICE: "true"
+    MM_FEATUREFLAGS_ENABLEREMOTECLUSTERSERVICE: "true"
+    MM_FEATUREFLAGS_ENABLESHAREDCHANNELSMEMBERSYNC: "true"
+  servers:
+    low:  {port: 28075, site_name: Coalition Relief Network, theme: denim}
+    high: {port: 28076, site_name: JTF Operations Center, theme: onyx}
+  services: services/compose.yml
+  setup_hook: hooks/setup.py
+
+cast:
+  sortiz:  {server: low,  name: "Lt. Sam Ortiz",     role: "Coalition liaison officer",
+            team_admin: [port-arlen], channel_admin: [port-arlen/typhoon-kestrel]}
+  pnair:   {server: low,  name: "Priya Nair",        role: "NGO logistics coordinator"}
+  amorgan: {server: high, name: "Capt. Alex Morgan", role: "JTF watch officer"}
+  jlee:    {server: high, name: "Jordan Lee",        role: "Intelligence analyst"}
+
+teams:
+  low:
+    - name: port-arlen
+      display: Port Arlen Relief
+      channels: [{name: typhoon-kestrel, display: Typhoon Kestrel}]
+  high:
+    - name: port-arlen
+      display: JTF Port Arlen
+      channels: [{name: typhoon-kestrel, display: Typhoon Kestrel Ops}]
+
+preroll:
+  # No low backstory: linking in s1 syncs existing low posts to high, where
+  # yesterday's posts would land below today's link notice.
+  backstory:
+    - server: high
+      channel: port-arlen/typhoon-kestrel
+      hours_ago: 21
+      posts:
+        - {user: jlee,    text: "Still no ground reports on the Kalo River crossings. Imagery tasking for first light."}
+        - {user: amorgan, text: "Copy. Coalition liaison is emailing a route survey; expect it in a few hours."}
+  checks:
+    - {window: high, visible: "Still no ground reports"}
+    - {window: high, visible: "Yesterday"}
+    - {window: high, absent: "linked to this channel"}
+
+stage:
+  screen: [2560, 1440]
+  scale: 0.85
+  header: {height: 100, html: stage/header.html}
+  windows:
+    - {name: low,   server: low,  user: sortiz,  path: /port-arlen/channels/typhoon-kestrel, width: 1120}
+    - {name: guard, url: "http://${DEMO_HOST}:28080/", width: 320}
+    - {name: high,  server: high, user: amorgan, path: /port-arlen/channels/typhoon-kestrel, width: 1120}
+  actions_hook: hooks/actions.ts
+
+scenes:
+  - id: s0
+    title: "Cold open"
+    narration: >-
+      When disaster strikes, the people with ground truth and the people with
+      the full picture work on different networks. Every hour a report spends
+      crossing that gap is an hour of decisions made blind.
+    actions:
+      - card: {html: cards/s0-title.html}
+
+  - id: s0b
+    title: "Meet CrossGuard"
+    narration: >-
+      CrossGuard is a Mattermost plugin that relays chat between servers on
+      separate networks, through the cross-domain guard that controls what
+      crosses. In this story, the left window is the low side, the right
+      window is the high side, and between them sits the guard, deciding
+      message by message: green is released, amber is held, red is blocked.
+    actions:
+      - card: {html: cards/s0b-intro.html}
+
+  - id: s1
+    title: "Two networks"
+    narration: >-
+      Port Arlen, day two after Typhoon Kestrel. Coalition partners coordinate
+      on an unclassified network. The Joint Task Force runs operations on a
+      classified one. With CrossGuard, an administrator links one channel to
+      the other, and nothing crosses until they do.
+    actions:
+      - reveal: stage
+      - pause: 2.5
+      - type: {window: low, text: "/crossguard init-channel outbound:jtf-ops/relay-up", submit: true, at: "administrator", lead: 1.0}
+      - wait_post: {window: low, contains: "linked to this channel"}
+      - wait_post: {window: high, contains: "linked to this channel"}
+
+  - id: s2
+    title: "Ground truth flows up"
+    narration: >-
+      Sam reports a washed-out bridge. Seconds later it's on the watch floor:
+      same author, same timestamp. No email chain, no USB stick, no one
+      retyping it. Priya's shelter update follows, photo included. And when she
+      corrects the numbers, the correction follows too. The high side is
+      working from the field's latest picture, not yesterday's.
+    actions:
+      - type: {window: low, ref: bridge, submit: true,
+               text: "Route 4 bridge over the Kalo River is out. Convoys rerouting via Route 9, adds about 40 minutes."}
+      - wait_guard: {verdict: PASS, display: post}
+      - wait_post: {window: high, contains: "Route 4 bridge"}
+      - api_post: {window: low, user: pnair, ref: shelter, file: assets/shelter-board.png, at: "Priya's",
+                   text: "Arlen High School shelter is at 80% (412 of 520). Need water and cots by 1800."}
+      - wait_post: {window: high, contains: "Arlen High School", with_file: true}
+      - pause: 1.5
+      - api_edit: {window: low, user: pnair, ref: shelter, at: "corrects",
+                   text: "Arlen High School shelter is at 84% (436 of 520). Need water and cots by 1800."}
+      - wait_post: {window: high, contains: "436 of 520"}
+
+  - id: s3
+    title: "Acknowledged, not exposed"
+    narration: >-
+      On the high side, analysts discuss what they know, and it stays there.
+      The guard won't release their words. But the field still needs to know
+      they've been heard. So the watch officer answers the way anyone would,
+      with a reaction. A check mark: actioned. Eyes: we're on it. The guard
+      releases reactions, and who reacted, and nothing else. The field gets its
+      signal. Nothing sensitive leaves.
+    actions:
+      - api_post: {window: high, user: jlee, root_ref: bridge,
+                   text: "Imagery shows the second span is down too. Holding the Route 9 assessment at this level."}
+      - wait_post: {window: high, contains: "second span"}
+      - wait_guard: {verdict: HELD, display: post}
+      - react: {window: high, ref: bridge, emoji: white_check_mark, at: "check mark", lead: 2.5}
+      - wait_reaction: {window: low, ref: bridge, emoji: white_check_mark}
+      - react: {window: high, ref: shelter, emoji: eyes, at: "Eyes", lead: 2.0}
+      - wait_reaction: {window: low, ref: shelter, emoji: eyes}
+      - assert_absent: {window: low, contains: "second span"}
+
+  - id: s4
+    title: "Content the guard can't inspect"
+    narration: >-
+      Sam forwards an update straight from a donor's shipping agent, in
+      Chinese. The guard's accredited policy only admits text it can inspect,
+      so it stops the message at the boundary. And Sam doesn't find out
+      tomorrow. CrossGuard checks every message against the guard's own schema
+      before it leaves, and tells him the moment he hits send. He posts the
+      translation, and seconds later the watch floor knows water and
+      generators land Thursday.
+    actions:
+      - paste: {window: low, submit: true,
+                text: "Forwarding from the donor's shipping agent: 货船周四抵达三号码头，载有饮用水和发电机。"}
+      - wait_ephemeral: {window: low, contains: "does not conform"}
+      - wait_guard: {verdict: BLOCKED, display: post}
+      - zoom: {window: low, on: ephemeral, hold_s: 4}
+      - type: {window: low, ref: cargo, submit: true, at: "the moment",
+               text: "Translation: cargo ship arrives at Pier 3 on Thursday with drinking water and generators."}
+      - wait_post: {window: high, contains: "cargo ship arrives"}
+      - react: {window: high, ref: cargo, emoji: thumbsup}
+      - wait_reaction: {window: low, ref: cargo, emoji: thumbsup}
+      - assert_absent: {window: high, contains: "货船"}
+
+  - id: s5
+    title: "Administrator view"
+    narration: >-
+      Administrators can see at a glance which channels are linked, and over
+      which connections. CrossGuard speaks your guard's schema, works over the
+      transports your accreditation already allows, and keeps policy where it
+      belongs: in the guard.
+    actions:
+      - type: {window: high, text: "/crossguard status", submit: true, at: "Administrators", lead: 1.5}
+      - wait_ephemeral: {window: high, contains: "Cross Guard Status"}
+      - zoom: {window: high, on: ephemeral, hold_s: 7}
+
+  - id: s6
+    title: "Outcome"
+    narration: >-
+      Faster decisions. No new spillage risk. One familiar place to work.
+      CrossGuard, for Mattermost.
+    actions:
+      - card: {html: cards/s6-outcomes.html}

@@ -1,0 +1,11 @@
+# Extra containers for the CrossGuard demo, merged with the kit's generated stack.
+# Paths are relative to this demo's folder.
+services:
+  cds:
+    build: ./services/cds
+    ports: ["28080:8080"]
+    environment:
+      UP_UPSTREAM: http://mattermost-high:8065
+      DOWN_UPSTREAM: http://mattermost-low:8065
+    volumes:
+      - ${CROSSGUARD_REPO:?set CROSSGUARD_REPO}/schema/profiles/infodas-sgwx:/schema:ro

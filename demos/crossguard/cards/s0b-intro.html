@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  body { padding: 150px 200px 0; box-sizing: border-box; }
+  .kicker { color: #6f87ad; margin-bottom: 26px; }
+  h1 { font-size: 92px; margin: 0 0 22px; font-weight: 800; }
+  p.lede { font-size: 40px; line-height: 1.45; color: #b9c6da; margin: 0 0 80px; max-width: 1900px; }
+  .stage { display: grid; grid-template-columns: 1fr 520px 1fr; gap: 0; height: 640px; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .col { padding: 44px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; }
+  .low { background: #ffffff; color: #1e325c; }
+  .guard { background: #0f1720; border-left: 1px solid #22324a; border-right: 1px solid #22324a; align-items: center; }
+  .high { background: #191b1f; color: #e3e4e8; }
+  .title { font-size: 44px; font-weight: 800; }
+  .desc { font-size: 30px; line-height: 1.4; opacity: .8; }
+  .gtitle { font-size: 30px; letter-spacing: .2em; font-weight: 800; color: #d0d6e0; margin-bottom: 18px; }
+  .chip { width: 100%; box-sizing: border-box; border-left: 10px solid; border-radius: 10px; background: #172233; padding: 20px 24px; }
+  .chip b { font-size: 40px; letter-spacing: .04em; }
+  .chip span { display: block; font-size: 26px; color: #9fb0c8; margin-top: 4px; }
+  .pass { border-color: #38a169; } .pass b { color: #38a169; }
+  .held { border-color: #d69e2e; } .held b { color: #d69e2e; }
+  .blocked { border-color: #e53e3e; } .blocked b { color: #e53e3e; }
+</style>
+<body class="dark">
+  <div class="kicker">CrossGuard for Mattermost</div>
+  <h1>One conversation, two networks, one guard.</h1>
+  <p class="lede">CrossGuard relays chat between Mattermost servers on separate networks, through the cross-domain guard that controls what crosses.</p>
+  <div class="stage">
+    <div class="col low"><div class="mark green">UNCLASSIFIED // DEMO</div><div class="title">Low side</div><div class="desc">Coalition partners and field teams, in their own Mattermost.</div></div>
+    <div class="col guard"><div class="gtitle">THE GUARD</div>
+      <div class="chip pass"><b>PASS</b><span>Released</span></div>
+      <div class="chip held"><b>HELD</b><span>Not releasable</span></div>
+      <div class="chip blocked"><b>BLOCKED</b><span>Fails the guard's policy</span></div>
+    </div>
+    <div class="col high"><div class="mark red">SECRET // DEMO</div><div class="title">High side</div><div class="desc">The task force's operations center, in theirs.</div></div>
+  </div>
+</body>

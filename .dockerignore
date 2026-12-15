@@ -1,0 +1,6 @@
+# The recorder image needs only dependency manifests; the kit itself is mounted at run time.
+*
+!engine/requirements.txt
+!engine/director/package.json
+!engine/director/package-lock.json
+!.cache/build/demo-requirements.txt

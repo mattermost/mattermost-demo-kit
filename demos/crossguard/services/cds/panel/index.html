@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=320">
+<title>Cross-Domain Guard</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #141e29;
+    --panel-2: #18242f;
+    --line: #243241;
+    --line-2: #31445a;
+    --text: #e8eef5;
+    --muted: #93a4b8;
+    --faint: #64778d;
+    --pass: #38a169;
+    --held: #d69e2e;
+    --blocked: #e53e3e;
+    --live: #63b3ed;
+    --sans: system-ui, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Noto Sans Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 320px; height: 1340px; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.35 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    gap: 14px;
+  }
+
+  header { padding: 2px 2px 14px; border-bottom: 1px solid var(--line); }
+    h1 { font-size: 19px; font-weight: 800; letter-spacing: 0.14em; white-space: nowrap; }
+  .sub { margin-top: 6px; color: var(--muted); font-size: 15px; }
+  .conn { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--faint); }
+  .conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .conn.on { color: var(--muted); }
+  .conn.on i { background: var(--live); box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.18); }
+
+  .lane {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    height: 392px;
+    display: flex;
+    flex-direction: column;
+  }
+  .lane-head { display: flex; align-items: center; gap: 10px; }
+  .dir {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: grid; place-items: center;
+    background: var(--panel-2); border: 1px solid var(--line-2);
+    font-size: 16px; font-weight: 700; color: var(--text);
+  }
+  .lane-title { font-size: 17px; font-weight: 800; letter-spacing: 0.08em; }
+  .lane-title small { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+  .rule { margin-top: 6px; color: var(--muted); font-size: 15px; }
+
+  .track { position: relative; height: 62px; margin: 10px 0 12px; }
+  .end {
+    position: absolute; top: 0; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.12em; color: var(--faint);
+  }
+  .end.l { left: 0; } .end.r { right: 0; }
+  .rail {
+    position: absolute; left: 0; right: 0; top: 38px; height: 2px;
+    background: linear-gradient(90deg, var(--line-2), #3b516a 50%, var(--line-2));
+    border-radius: 1px;
+  }
+  .rail::after {
+    content: ""; position: absolute; top: -4px;
+    border: 5px solid transparent;
+  }
+  .up .rail::after { right: -2px; border-left: 7px solid #3b516a; border-right: 0; }
+  .down .rail::after { left: -2px; border-right: 7px solid #3b516a; border-left: 0; }
+  .gate {
+    position: absolute; left: 50%; top: 20px; width: 10px; height: 38px;
+    transform: translateX(-50%);
+    border-radius: 3px; background: #1e2c3a; border: 1px solid #4a5f77;
+    transition: background 0.25s, box-shadow 0.25s, border-color 0.25s;
+  }
+  .gate-label {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--faint);
+  }
+  .gate.flash { box-shadow: 0 0 16px 2px var(--c); background: var(--c); border-color: var(--c); }
+  .token {
+    position: absolute; left: 0; top: 27px; height: 24px; padding: 0 9px;
+    border-radius: 12px; display: flex; align-items: center;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+    background: #dbe4ee; color: var(--bg);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    transition: background 0.2s, color 0.2s;
+    will-change: transform, opacity;
+  }
+  .token.PASS { background: var(--pass); }
+  .token.HELD { background: var(--held); }
+  .token.BLOCKED { background: var(--blocked); color: #fff; }
+
+  .cards {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px;
+    -webkit-mask-image: linear-gradient(#000 78%, transparent);
+            mask-image: linear-gradient(#000 78%, transparent);
+  }
+  .empty { color: var(--faint); font-size: 15px; padding: 10px 2px; }
+  .card {
+    position: relative; flex: none;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px 11px 15px; overflow: hidden;
+    transition: opacity 0.4s;
+  }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+  .card:nth-child(2) { opacity: 0.72; }
+  .card:nth-child(n+3) { opacity: 0.42; }
+  .card-top { display: flex; align-items: baseline; gap: 10px; }
+  .verdict { font-size: 21px; font-weight: 800; letter-spacing: 0.04em; color: var(--c); }
+  .kind { font-size: 17px; font-weight: 600; }
+  .card-time { margin-left: auto; font: 13px var(--mono); color: var(--faint); }
+  .why { margin-top: 4px; font-size: 15px; color: #c3cfdc; }
+  .why.pass { color: var(--muted); }
+  .cps { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .cps span {
+    font: 600 14px var(--mono); padding: 2px 6px; border-radius: 4px;
+    background: rgba(229, 62, 62, 0.13); color: #ffb4b4; border: 1px solid rgba(229, 62, 62, 0.35);
+  }
+  .cps.held span { background: rgba(214, 158, 46, 0.12); color: #f6d58e; border-color: rgba(214, 158, 46, 0.35); }
+
+  .PASS { --c: var(--pass); }
+  .HELD { --c: var(--held); }
+  .BLOCKED { --c: var(--blocked); }
+
+  .log {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    background: #0b121a; border: 1px solid var(--line); border-radius: 10px; padding: 11px 6px 8px;
+  }
+  .log-head { display: flex; justify-content: space-between; align-items: center; }
+  .log-title { font-size: 13px; font-weight: 800; letter-spacing: 0.14em; color: var(--muted); }
+  .row {
+    display: grid; grid-template-columns: 8ch 1ch 7ch 8ch 6ch 1fr; column-gap: 6px;
+    font: 12.5px/23px var(--mono); white-space: nowrap; padding: 0 3px; border-radius: 3px;
+  }
+  .cols { margin-top: 8px; padding-bottom: 3px; border-bottom: 1px solid var(--line); color: var(--faint); }
+  .cols span { font-size: 10.5px; letter-spacing: 0.06em; }
+  .cols span:last-child, .row .seq { text-align: right; }
+  #log { list-style: none; flex: 1; min-height: 0; overflow: hidden; margin-top: 3px;
+    -webkit-mask-image: linear-gradient(#000 55%, transparent);
+            mask-image: linear-gradient(#000 55%, transparent); }
+  .row .t { color: #aab8c8; }
+  .row .a { color: var(--muted); text-align: center; }
+  .row .v { color: var(--c); font-weight: 700; }
+  .row .k { color: var(--text); }
+  .row .ch, .row .seq { color: var(--muted); }
+  .row.fresh { animation: fresh 1.6s ease-out; }
+  @keyframes fresh { from { background: color-mix(in srgb, var(--c) 24%, transparent); } to { background: transparent; } }
+
+  footer {
+    display: grid; grid-template-columns: 1fr auto; row-gap: 2px;
+    color: var(--muted); font-size: 15px; padding: 0 4px;
+  }
+  footer b { font: 600 15px var(--mono); color: var(--text); text-align: right; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CROSS-DOMAIN GUARD</h1>
+  <p class="sub">Demo stand-in. Policy: infodas-sgwx</p>
+</header>
+
+<section class="lane up">
+  <div class="lane-head"><span class="dir">&#8593;</span><span class="lane-title">LOW <small>to</small> HIGH</span></div>
+  <p class="rule">Schema-valid text, files</p>
+  <div class="track"><span class="end l">LOW</span><span class="end r">HIGH</span><span class="gate-label">GUARD</span><div class="rail"></div><div class="gate"></div></div>
+  <div class="cards"><p class="empty">Awaiting traffic</p></div>
+</section>
+
+<section class="lane down">
+  <div class="lane-head"><span class="dir">&#8595;</span><span class="lane-title">HIGH <small>to</small> LOW</span></div>
+  <p class="rule">Reactions only</p>
+  <div class="track"><span class="end l">LOW</span><span class="end r">HIGH</span><span class="gate-label">GUARD</span><div class="rail"></div><div class="gate"></div></div>
+  <div class="cards"><p class="empty">Awaiting traffic</p></div>
+</section>
+
+<section class="log">
+  <div class="log-head"><span class="log-title">DECISION LOG</span><span class="conn" id="conn"><i></i><span>OFFLINE</span></span></div>
+  <div class="row cols"><span>TIME</span><span></span><span>VERDICT</span><span>TYPE</span><span>CHAN</span><span>SEQ</span></div>
+  <ol id="log"></ol>
+</section>
+
+<footer>
+  <span>Other envelopes released</span><b id="other-pass">0</b>
+  <span>Other envelopes held</span><b id="other-held">0</b>
+</footer>
+
+<script>
+"use strict";
+const KIND = {post: "Post", reaction: "Reaction", file: "File"};
+const TRAVEL_MS = 800;
+const MAX_CARDS = 4;
+const MAX_ROWS = 30;
+
+const lanes = {up: document.querySelector(".lane.up"), down: document.querySelector(".lane.down")};
+const logEl = document.getElementById("log");
+const otherPassEl = document.getElementById("other-pass");
+const otherHeldEl = document.getElementById("other-held");
+const connEl = document.getElementById("conn");
+
+let gen = 0;
+let otherPass = 0, otherHeld = 0;
+
+const pad = n => String(n).padStart(2, "0");
+function clock(ts) {
+  const d = new Date(ts * 1000);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function clearAll() {
+  gen++;
+  otherPass = otherHeld = 0;
+  for (const lane of Object.values(lanes)) {
+    lane.querySelector(".cards").replaceChildren(el("p", "empty", "Awaiting traffic"));
+    lane.querySelectorAll(".token").forEach(t => t.remove());
+  }
+  logEl.replaceChildren();
+  renderCounts();
+}
+
+function renderCounts() {
+  otherPassEl.textContent = otherPass;
+  otherHeldEl.textContent = otherHeld;
+}
+
+function card(ev) {
+  const c = el("div", `card ${ev.verdict}`);
+  const top = el("div", "card-top");
+  top.append(el("span", "verdict", ev.verdict), el("span", "kind", KIND[ev.display]), el("span", "card-time", clock(ev.ts)));
+  c.append(top);
+  if (ev.verdict === "PASS") {
+    const to = ev.direction === "up" ? "HIGH" : "LOW";
+    const ok = !ev.status || ev.status < 300;
+    c.append(el("div", "why pass", ok ? `Released to ${to}` : `Released; receiver answered ${ev.status}`));
+    return c;
+  }
+  const reason = ev.reason || "Policy";
+  const cut = reason.indexOf(": ");
+  c.append(el("div", "why", cut < 0 ? reason : reason.slice(0, cut)));
+  if (cut >= 0) {
+    const detail = reason.slice(cut + 2).split(ev.rule === "not-releasable" ? ", " : " ");
+    const cps = el("div", ev.verdict === "HELD" ? "cps held" : "cps");
+    detail.forEach(d => cps.append(el("span", "", d)));
+    c.append(cps);
+  }
+  return c;
+}
+
+function landCard(ev, animate) {
+  const box = lanes[ev.direction].querySelector(".cards");
+  box.querySelector(".empty")?.remove();
+  const c = card(ev);
+  box.prepend(c);
+  while (box.children.length > MAX_CARDS) box.lastElementChild.remove();
+  if (animate) {
+    c.animate([{opacity: 0, transform: "translateY(-10px)"}, {opacity: 1, transform: "none"}],
+              {duration: 280, easing: "cubic-bezier(.2,.7,.2,1)"});
+  }
+}
+
+function logRow(ev, animate) {
+  const r = el("li", `row ${ev.verdict}`);
+  r.append(
+    el("span", "t", clock(ev.ts)),
+    el("span", "a", ev.direction === "up" ? "↑" : "↓"),
+    el("span", "v", ev.verdict),
+    el("span", "k", KIND[ev.display]),
+    el("span", "ch", ev.channel ? ev.channel.slice(0, 6) : "-"),
+    el("span", "seq", ev.seq ? String(ev.seq) : "-"),
+  );
+  if (animate) r.classList.add("fresh");
+  logEl.prepend(r);
+  while (logEl.children.length > MAX_ROWS) logEl.lastElementChild.remove();
+}
+
+function travel(ev, done) {
+  const lane = lanes[ev.direction];
+  const track = lane.querySelector(".track");
+  const gate = lane.querySelector(".gate");
+  const tok = el("div", "token", KIND[ev.display].toUpperCase());
+  track.append(tok);
+  const w = track.clientWidth, tw = tok.offsetWidth, mid = (w - tw) / 2;
+  const up = ev.direction === "up";
+  const from = up ? 0 : w - tw;
+  const to = up ? w - tw : 0;
+  const stop = up ? mid - tw / 2 - 10 : mid + tw / 2 + 10;
+  const x = v => `translateX(${v}px)`;
+  const nudge = from + (up ? 14 : -14);
+  const approach = "cubic-bezier(.25,.6,.4,1)";
+  const frames = ev.verdict === "PASS"
+    ? [
+        {transform: x(from), opacity: 0},
+        {transform: x(nudge), opacity: 1, offset: 0.08, easing: approach},
+        {transform: x(mid), opacity: 1, offset: 0.5, easing: "cubic-bezier(.5,0,.7,1)"},
+        {transform: x(to), opacity: 1, offset: 0.88},
+        {transform: x(to), opacity: 0},
+      ]
+    : [
+        {transform: x(from), opacity: 0},
+        {transform: x(nudge), opacity: 1, offset: 0.08, easing: approach},
+        {transform: `${x(stop)} scale(1)`, opacity: 1, offset: 0.5},
+        {transform: `${x(stop)} scale(1.08)`, opacity: 1, offset: 0.6},
+        {transform: `${x(stop)} scale(1)`, opacity: 1, offset: 0.74},
+        {transform: `${x(stop)} scale(1)`, opacity: 1, offset: 0.84},
+        {transform: `${x(stop)} translateY(6px)`, opacity: 0},
+      ];
+  const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    tok.classList.add(ev.verdict);
+    gate.classList.remove("PASS", "HELD", "BLOCKED");
+    gate.classList.add("flash", ev.verdict);
+    setTimeout(() => gate.classList.remove("flash"), 420);
+  }, TRAVEL_MS * 0.5);
+  tok.animate(frames, {duration: TRAVEL_MS, fill: "forwards"}).finished
+    .then(() => { tok.remove(); if (g === gen) done(); }, () => tok.remove());
+}
+
+function decide(ev, live) {
+  if (!(ev.display in KIND)) {
+    if (ev.verdict === "PASS") otherPass++; else otherHeld++;
+    renderCounts();
+    return;
+  }
+  const land = animate => { landCard(ev, animate); logRow(ev, animate); renderCounts(); };
+  if (live && !document.hidden) travel(ev, () => land(true));
+  else land(false);
+}
+
+function setConn(on) {
+  connEl.classList.toggle("on", on);
+  connEl.lastElementChild.textContent = on ? "LIVE" : "OFFLINE";
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.addEventListener("snapshot", m => {
+    clearAll();
+    JSON.parse(m.data).forEach(ev => decide(ev, false));
+  });
+  es.addEventListener("reset", clearAll);
+  es.onmessage = m => decide(JSON.parse(m.data), true);
+  es.onopen = () => setConn(true);
+  es.onerror = () => {
+    setConn(false);
+    if (es.readyState === EventSource.CLOSED) { es.close(); setTimeout(connect, 2000); }
+  };
+}
+
+connect();
+</script>
+</body>
+</html>

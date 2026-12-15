@@ -1,0 +1,153 @@
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from demokit import config
+
+KIT = Path(__file__).resolve().parent.parent
+
+
+def write(tmp_path, doc):
+    (tmp_path / "demo.yaml").write_text(yaml.safe_dump(doc))
+    return tmp_path
+
+
+def minimal(**over):
+    doc = {
+        "stack": {"servers": {"main": {"port": 28099}}},
+        "cast": {"alice": {"server": "main", "name": "Dr. Alice Example"}},
+        "teams": {"main": [{"name": "t", "channels": [{"name": "c"}]}]},
+        "stage": {"windows": [{"name": "w", "server": "main", "user": "alice", "path": "/t/channels/c"}]},
+        "scenes": [{"id": "s1", "narration": "Hi.", "actions": []}],
+    }
+    doc.update(over)
+    return doc
+
+
+@pytest.mark.parametrize("demo", ["templates/demo", "demos/crossguard"])
+def test_shipped_demos_load(demo):
+    cfg = config.load(KIT / demo, write=False)
+    assert sum(w["w"] for w in cfg["stage"]["windows"]) == cfg["stage"]["screen"]["width"]
+
+
+def test_defaults_and_layout(tmp_path):
+    cfg = config.load(write(tmp_path, minimal()), write=False)
+    w = cfg["stage"]["windows"][0]
+    assert (w["x"], w["w"], w["y"], w["h"]) == (0, 2560, 100, 1340)
+    assert w["channel"] == "t/c" and w["scale"] == 0.85 and w["ready"] == "#post_textbox"
+    assert cfg["stack"]["servers"]["main"]["url"] == "http://main.test:28099"
+    assert cfg["cast"]["alice"]["first"] == "Dr. Alice" and cfg["cast"]["alice"]["last"] == "Example"
+    assert cfg["teams"]["main"][0]["members"] == ["alice"]
+    assert cfg["meta"]["slug"] == tmp_path.name
+
+
+def test_flexible_widths_fill_the_screen(tmp_path):
+    doc = minimal()
+    doc["stage"]["windows"] = [
+        {"name": "a", "server": "main", "user": "alice"},
+        {"name": "p", "url": "http://x/", "width": 321},
+        {"name": "b", "server": "main", "user": "alice"},
+    ]
+    cfg = config.load(write(tmp_path, doc), write=False)
+    ws = cfg["stage"]["windows"]
+    assert [w["w"] for w in ws] == [1119, 321, 1120]
+    assert [w["x"] for w in ws] == [0, 1119, 1440]
+    assert ws[1]["kind"] == "url" and ws[1]["scale"] == 1.0
+
+
+def test_vars_expand_and_resolve_paths(tmp_path, monkeypatch):
+    monkeypatch.delenv("PLUGIN_REPO", raising=False)
+    doc = minimal(vars={"PLUGIN_REPO": "${PLUGIN_REPO:-../plugin}"})
+    doc["stack"]["plugins"] = [{"bundle": "${PLUGIN_REPO}/dist/*.tar.gz"}]
+    cfg = config.load(write(tmp_path, doc), write=False)
+    assert cfg["stack"]["plugins"][0]["bundle"] == str(tmp_path.parent / "plugin") + "/dist/*.tar.gz"
+
+
+def test_unset_var_without_default_fails(tmp_path, monkeypatch):
+    monkeypatch.delenv("NOPE_NOT_SET", raising=False)
+    doc = minimal()
+    doc["meta"] = {"title": "${NOPE_NOT_SET}"}
+    with pytest.raises(config.ConfigError, match="NOPE_NOT_SET"):
+        config.load(write(tmp_path, doc), write=False)
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda d: d["cast"]["alice"].update(server="other"), "cast.alice.server"),
+    (lambda d: d["stage"]["windows"][0].update(width=100), "add up"),
+    (lambda d: d["stage"]["windows"][0].pop("user"), "needs a user"),
+    (lambda d: d["scenes"].append({"id": "s1"}), "duplicate scene"),
+    (lambda d: d["stack"]["servers"]["main"].update(theme="neon"), "unknown theme"),
+    (lambda d: d.update(stage={**d["stage"], "header": {"height": 20}}), "at least 40"),
+])
+def test_invalid_configs(tmp_path, mutate, message):
+    doc = minimal()
+    mutate(doc)
+    with pytest.raises(config.ConfigError, match=message):
+        config.load(write(tmp_path, doc), write=False)
+
+
+def test_new_demo_from_template(tmp_path):
+    dest = tmp_path / "harbor"
+    shutil.copytree(KIT / "templates" / "demo", dest)
+    for f in dest.rglob("*"):
+        if f.is_file() and f.suffix in {".yaml", ".md", ".html", ".py", ".ts"}:
+            f.write_text(f.read_text().replace("__DEMO__", "harbor"))
+    cfg = config.load(dest, write=False)
+    assert cfg["meta"]["slug"] == "harbor-demo"
+    assert [s["id"] for s in cfg["scenes"] if s["card"]] == ["s0", "s0b", "s9"]
+
+
+def test_yaml_1_1_booleans_stay_strings(tmp_path):
+    (tmp_path / "demo.yaml").write_text(yaml.safe_dump(minimal()) + "extra: {on: ephemeral, answer: no, flag: true}\n")
+    cfg = config.load(tmp_path, write=False)
+    assert cfg["extra"] == {"on": "ephemeral", "answer": "no", "flag": True}
+
+
+def test_release_plugins_and_sources_resolve_into_the_cache(tmp_path, monkeypatch):
+    monkeypatch.delenv("SRC_REPO", raising=False)
+    doc = minimal(sources={"SRC_REPO": {"git": "https://github.com/org/plugin-x.git", "ref": "v1.2.0"}})
+    doc["stack"]["plugins"] = [{"release": {"repo": "org/plugin-x", "tag": "v1.2.0", "asset": "x-*.tar.gz"}}]
+    doc["stack"]["services"] = "services.yml"
+    doc["meta"] = {"title": "${SRC_REPO}"}
+    cfg = config.load(write(tmp_path, doc), write=False)
+    src = cfg["sources"][0]
+    assert src["path"] == str(config.CACHE / "src" / "plugin-x@v1.2.0") and src["managed"]
+    assert cfg["meta"]["title"] == src["path"]
+    assert cfg["stack"]["plugins"][0]["bundle"] == str(config.CACHE / "plugins" / "org__plugin-x" / "v1.2.0" / "x-*.tar.gz")
+    assert config.fetch_plan(cfg) == [
+        ["git", "https://github.com/org/plugin-x.git", "v1.2.0", src["path"]],
+        ["release", "org/plugin-x", "v1.2.0", "x-*.tar.gz", str(config.CACHE / "plugins" / "org__plugin-x" / "v1.2.0")],
+    ]
+    assert cfg["mounts"] == []
+
+
+def test_user_provided_paths_are_mounted_not_fetched(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    lic = tmp_path / "test.mattermost-license"
+    monkeypatch.setenv("SRC_REPO", str(checkout))
+    monkeypatch.setenv("DEMO_LICENSE", str(lic))
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    doc = minimal(sources={"SRC_REPO": {"git": "https://example.invalid/x.git"}})
+    doc["stack"]["license"] = "${DEMO_LICENSE}"
+    doc["stack"]["plugins"] = [{"bundle": "${SRC_REPO}/dist/*.tar.gz"}]
+    cfg = config.load(write(demo, doc), write=False)
+    assert config.fetch_plan(cfg) == []
+    assert set(cfg["mounts"]) == {str(checkout), str(lic), str(checkout / "dist")}
+
+
+def test_demo_host_reaches_servers(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_HOST", "host.docker.internal")
+    doc = minimal()
+    doc["stage"]["windows"].append({"name": "panel", "url": "http://${DEMO_HOST}:28090/", "width": 400})
+    doc["stage"]["windows"][0]["width"] = 2160
+    cfg = config.load(write(tmp_path, doc), write=False)
+    assert cfg["stack"]["servers"]["main"]["api"] == "http://host.docker.internal:28099"
+    assert cfg["stage"]["windows"][1]["url"] == "http://host.docker.internal:28090/"
+
+
+def test_tilde_means_the_host_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOST_HOME", "/Users/someone")
+    assert config.expand_user("~/lic/x.mattermost-license") == "/Users/someone/lic/x.mattermost-license"

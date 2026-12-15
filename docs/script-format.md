@@ -1,0 +1,216 @@
+# demo.yaml reference
+
+One file per demo holds the stack, the stage, the cast and the script. Every
+command reads it; `make config` validates it and prints the stage layout.
+`demos/crossguard/demo.yaml` is a full worked example.
+
+Strings may use `${VAR}` and `${VAR:-default}`. Values come from your shell,
+then `<kit>/local.env` (gitignored, for machine-specific settings such as
+`DEMO_LICENSE`), then `sources:` and `vars:`. A `vars` value that starts with
+`./`, `../` or `~` becomes an absolute path (`~` is the host user's home, also
+inside the recorder). `${DEMO_HOST}` is where published ports are reachable:
+`host.docker.internal` in the recorder, `127.0.0.1` in host mode. Use it for
+any stand-in URL.
+
+## Top level
+
+```yaml
+sources:                    # git checkouts the demo needs; make fetch clones them into <kit>/.cache/src/
+  PLUGIN_SRC: {git: "https://github.com/mattermost/mattermost-plugin-example.git", ref: v1.4.0}
+  # PLUGIN_SRC set in local.env (an existing checkout) is used and mounted instead of cloning
+
+vars:                       # optional; exported to compose, hooks and later ${...}
+  SCHEMA_DIR: ${PLUGIN_SRC}/schema
+
+meta:
+  title: "Example: A Day at Harbor Ops"   # shown nowhere on screen; for humans
+  slug: example-demo        # output file names; default: the folder name
+  voice: am_michael         # Kokoro voice (make audition)
+  speed: 1.0
+  narration_tail_s: 0.6     # silence after a stage scene's narration
+  thumbnail: {scene: s3, offset_s: 6}   # default: middle of the first stage run
+```
+
+## stack
+
+```yaml
+stack:
+  project: example-demo     # docker compose project; default: meta.slug
+  image: mattermost/mattermost-enterprise-edition:10.11   # pin it
+  license: ${DEMO_LICENSE:-}
+  password: password        # every user's password
+  subnet: 192.168.80.0/24   # optional fixed subnet
+  platform: linux/amd64     # default; linux/arm64 runs natively on Apple Silicon if the image has it
+  plugins:
+    - release: {repo: mattermost/mattermost-plugin-example, tag: v1.4.0, asset: "*.tar.gz"}   # make fetch downloads it
+      servers: [main]                       # default: every server
+    # - bundle: ${PLUGIN_REPO}/dist/*.tar.gz   # or a local build (newest match); plugin id read from the bundle
+  env: {MM_FEATUREFLAGS_SOMETHING: "true"}  # extra env on every server
+  config: {PluginSettings: {Plugins: {com.example: {Setting: true}}}}   # config patch on every server
+  servers:
+    main: {port: 28085, site_name: Harbor Ops, theme: denim}   # host defaults to main.test
+    # second: {port: 28086, theme: onyx, env: {...}, config: {...}, image: ...}
+  services: services/compose.yml   # optional extra containers (stand-ins); paths relative to the demo
+  setup_hook: hooks/setup.py       # optional plugin-specific setup
+```
+
+- Pick ports no other stack uses (the dev stack, the test stack, other demos).
+- Themes: `denim` (default), `onyx`, or a full theme object.
+- In `services/compose.yml` a server's container is `mattermost-<name>`, reachable on port 8065, and its database is `postgres-<name>`.
+- The kit sets the defaults listed in `docs/traps.md` (no tours, no banners, full names, CRT off).
+
+### hooks/setup.py
+
+Runs after users, teams, channels, license, plugins, config and roles, and
+before posts are cleared and backstory is seeded.
+
+```python
+def setup(ctx):             # required if the file exists
+    s = ctx.servers["main"]          # also: s.api, s.spec, s.password
+    s.admin.put("/api/v4/config/patch", {...})        # s.session("user") for anyone else
+    team = s.team_id("harbor")
+    channel = s.channel_id("harbor/ops")
+    ctx.retry(lambda: s.admin.post(f"/plugins/com.example/api/v1/..."))   # plugin routes register late
+    s.mmctl("plugin", "list")
+    s.psql("UPDATE ...")
+
+def after_preroll(ctx):     # optional: runs last, e.g. reset a stand-in
+    urllib.request.urlopen(urllib.request.Request(f"http://{ctx.cfg['host']}:28090/reset", method="POST"))
+```
+
+## cast and teams
+
+```yaml
+cast:
+  rkim:  {server: main, name: "Rosa Kim", role: "Harbor master",
+          team_admin: [harbor], channel_admin: [harbor/ops], system_admin: false}
+  tobi:  {server: main, name: "Tobi Adeyemi", role: "Pilot"}
+
+teams:
+  main:
+    - name: harbor
+      display: Harbor Operations
+      members: [rkim, tobi]      # default: every cast member on that server
+      channels:
+        - {name: ops, display: Ops Desk}      # members default to the team's; private: true for private
+```
+
+`admin` (system admin) exists on every server and joins every team and channel.
+
+## preroll
+
+```yaml
+preroll:
+  clear_posts: true          # delete every post in the seeded channels (join and setup noise)
+  backstory:
+    - server: main
+      channel: harbor/ops
+      hours_ago: 21          # shows under "Yesterday"
+      posts:
+        - {user: tobi, text: "Fog bank rolling in at the north channel."}
+  checks:                    # make verify; the kit also checks for join posts and banners
+    - {window: main, visible: "Fog bank"}
+    - {window: main, absent: "Welcome"}
+```
+
+## stage
+
+```yaml
+stage:
+  screen: [2560, 1440]       # the capture; the edit exports 1440p and 1080p
+  scale: 0.85                # default zoom for Mattermost windows (fits a full layout)
+  header: {height: 100}      # or {height: 100, html: stage/header.html} for a custom header
+  windows:                   # left to right; widths must add up to the screen width
+    - {name: main, server: main, user: rkim, path: /harbor/channels/ops,
+       label: {title: "Harbor Ops", subtitle: "Rosa Kim, harbor master", badge: "INTERNAL", color: "#1c58d9"}}
+    - {name: panel, url: "http://${DEMO_HOST}:28090/", width: 400}    # any web page, e.g. a stand-in's UI
+  actions_hook: hooks/actions.ts   # optional extra actions
+```
+
+- A window without `width` shares what is left. Useful presets:
+  - one window: `[{name: main, ...}]`
+  - two users side by side: two windows of 1280
+  - two servers and a middle panel: 1120 + 320 + 1120
+- A Mattermost window waits for `ready` (default `#post_textbox`) before the take starts. Set `ready: null` for pages with no message box.
+- The header's centre must stay plain: the director flashes it for audio sync.
+
+## scenes
+
+```yaml
+scenes:
+  - id: s0
+    title: Cold open
+    narration: >-
+      Every scene needs narration.
+    actions:
+      - card: {html: cards/s0-title.html}      # a card scene has only this action
+  - id: s1
+    title: Fog
+    narration: >-
+      ...
+    actions:
+      - type: {window: main, text: "/weather north", submit: true, at: "checks", lead: 0.5}
+```
+
+Any action can take `at: "<phrase>"` (start when the narrator reaches that
+phrase, from `out/voice/words.json`) and `lead: <seconds>` (start that much
+earlier). Without `at`, an action follows the previous one. Pacing applies only
+to `make record`; `make rehearse` runs flat out.
+
+### Built-in actions
+
+Posts go to the action's window's channel. API actions can use
+`server` + `channel` (`team/channel`) instead of `window`.
+
+| Action | Parameters | Does |
+|---|---|---|
+| `card` | `html` | Marks a card scene (rendered by the edit, not filmed) |
+| `reveal` | (any) | No-op marker for the first stage beat |
+| `pause` | seconds | Waits (0.3 s at most when rehearsing) |
+| `type` | `window, text, submit?, ref?, into?` | Clicks the message box (or `into` selector), types like a person, optionally sends; `ref` names the sent post |
+| `paste` | `window, text, submit?, ref?, into?` | Types up to the first CJK character and pastes the rest |
+| `api_post` | `window\|server+channel, user, text, ref?, root_ref?, file?` | Posts as another cast member; `file` is relative to the demo |
+| `api_edit` | `window\|server+channel, user, ref, text` | Edits a post |
+| `react` | `window, ref, emoji` | Hovers the post, opens the picker, picks the emoji |
+| `click` | `window, text\|selector, exact?, timeout_s?` | Moves the cursor and clicks |
+| `press` | `window, key` | A key press (`Escape`, `Control+K`) |
+| `goto` | `window, path` | Navigates the window, then waits for its `ready` selector |
+| `wait_post` | `window, contains, with_file?, timeout_s?` | Waits for a post containing the text |
+| `wait_reaction` | `window, ref, emoji` | Waits until the reaction exists and renders |
+| `wait_ephemeral` | `window, contains` | Waits for an only-you post; remembers it for `zoom on: ephemeral` |
+| `wait_text` | `window, contains?, selector?, timeout_s?` | Waits for any UI text (modals, sidebars, plugin views) |
+| `assert_absent` | `window, contains` | Fails if a post containing the text is present |
+| `zoom` | `window, on, hold_s` | Marks a punch-in for the edit. `on`: `ephemeral`, `post:<ref>`, `selector:<css>`, `text:<string>` |
+
+### hooks/actions.ts
+
+```ts
+import type {Hook} from '../../../engine/director/types.ts';
+
+export const actions: Hook['actions'] = {
+    wait_widget: async (ctx, p, scene) => {
+        await ctx.pages[p.window].locator('.widget').waitFor();
+    },
+};
+export const preflight: Hook['preflight'] = async (ctx) => { /* before the stage opens */ };
+export const verify: Hook['verify'] = async (ctx, check) => { check('stand-in is up', true); };
+export const teardown: Hook['teardown'] = async (ctx) => {};
+```
+
+`ctx` gives the pages, `api`, `channelId`, `refs`, `waitUntil`, `click`,
+`typeHuman`, `sleep`, `at`, `sceneStart` and `markers` (see
+`engine/director/types.ts`). A hook action used by two demos belongs in the
+engine instead.
+
+## Outputs
+
+| Path | Made by |
+|---|---|
+| `out/resolved.json` | every command (the expanded config) |
+| `out/voice/<scene>.wav`, `durations.json`, `words.json`, `texts.json`, `preview.wav` | `make voice` |
+| `out/voice/auditions/<voice>.wav` | `make audition` |
+| `out/verify/*.png` | `make verify` |
+| `out/takes/<stamp>/capture.mp4`, `markers.json` | `make record` (`-rehearse` takes have no capture) |
+| `out/final/<slug>-1440p.mp4`, `-1080p.mp4`, `-1080p-captions.mp4`, `.srt`, `-thumbnail.png` | `make render` |
+| `out/stills/<seconds>.png` | `make still T="..."` |
+| `<kit>/.cache/src/`, `<kit>/.cache/plugins/` | `make fetch` (shared by all demos) |

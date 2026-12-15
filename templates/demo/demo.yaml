@@ -1,0 +1,85 @@
+# __DEMO__ demo. The single source of truth: stack, stage, cast and script.
+# Format: <kit>/docs/script-format.md. Worked example: <kit>/demos/crossguard/demo.yaml.
+
+# The plugin's source, for research and for anything the demo reads from it.
+# make fetch clones it into <kit>/.cache/src/; set PLUGIN_SRC in local.env to use a checkout you already have.
+sources:
+  PLUGIN_SRC: {git: "https://github.com/mattermost/mattermost-plugin-__DEMO__.git", ref: main}   # use the release tag
+
+meta:
+  title: "__DEMO__: <story title>"
+  slug: __DEMO__-demo
+  voice: am_michael
+  speed: 1.0
+  narration_tail_s: 0.6
+
+stack:
+  image: mattermost/mattermost-enterprise-edition:latest   # pin a version the plugin supports
+  license: ${DEMO_LICENSE:-}
+  plugins:
+    - release: {repo: mattermost/mattermost-plugin-__DEMO__, tag: latest, asset: "*.tar.gz"}   # pin the tag once chosen
+    # - bundle: ${PLUGIN_REPO}/dist/*.tar.gz   # or a local build; set PLUGIN_REPO in local.env
+  servers:
+    main: {port: 28085, site_name: "<Organisation name>", theme: denim}   # pick unused ports
+  setup_hook: hooks/setup.py
+  # services: services/compose.yml   # stand-ins (build-stand-in skill)
+
+cast:
+  alice: {server: main, name: "Alice Example", role: "<role>"}
+  bob:   {server: main, name: "Bob Example", role: "<role>"}
+
+teams:
+  main:
+    - name: team
+      display: "<Team name>"
+      channels: [{name: ops, display: "<Channel name>"}]
+
+preroll:
+  backstory:
+    - server: main
+      channel: team/ops
+      hours_ago: 21
+      posts:
+        - {user: bob, text: "A post from yesterday that sets up the problem."}
+  checks:
+    - {window: left, visible: "sets up the problem"}
+
+stage:
+  screen: [2560, 1440]
+  header: {height: 100}
+  windows:
+    - {name: left,  server: main, user: alice, path: /team/channels/ops}
+    - {name: right, server: main, user: bob,   path: /team/channels/ops}
+  # actions_hook: hooks/actions.ts
+
+scenes:
+  - id: s0
+    title: Cold open
+    narration: >-
+      The problem, in the audience's words, in two or three sentences.
+    actions:
+      - card: {html: cards/s0-title.html}
+
+  - id: s0b
+    title: Intro
+    narration: >-
+      What the plugin is, in one sentence. Then how to read the screen: who is
+      in the left window, and who is in the right.
+    actions:
+      - card: {html: cards/s0b-intro.html}
+
+  - id: s1
+    title: Setting
+    narration: >-
+      Who, where and when. Then the first outcome, as it happens.
+    actions:
+      - pause: 2
+      - type: {window: left, text: "Hello from the left window.", submit: true, ref: hello, at: "first outcome"}
+      - wait_post: {window: right, contains: "Hello from the left"}
+
+  - id: s9
+    title: Outcome
+    narration: >-
+      Three short outcome lines. Product name, for Mattermost.
+    actions:
+      - card: {html: cards/s9-outcomes.html}

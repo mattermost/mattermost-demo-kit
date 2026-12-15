@@ -1,0 +1,4 @@
+# Kokoro pronunciation overrides shared by every demo: word -> IPA (Kokoro/misaki phoneme set).
+# Applied as [word](/phonemes/) at render time, so captions keep the plain word.
+# A demo's own lexicon.yaml adds to or overrides these. Add a word here once two demos need it.
+{}

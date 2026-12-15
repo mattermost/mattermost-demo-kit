@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stage header</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; overflow: hidden; }
+  body { display: grid; grid-template-columns: 1120px 320px 1120px; font-family: "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif; }
+  .side { display: flex; align-items: center; justify-content: space-between; padding: 0 36px; color: #e8edf5; }
+  .name { font-size: 30px; font-weight: 700; letter-spacing: .04em; }
+  .sub { font-size: 17px; color: #9fb0c8; margin-top: 4px; letter-spacing: .02em; }
+  .mark { font-size: 17px; font-weight: 800; letter-spacing: .14em; padding: 9px 16px; border-radius: 4px; color: #fff; }
+  .low .mark { background: #007a33; }
+  .high .mark { background: #c8102e; }
+  .high { border-left: 1px solid #1e2a3d; }
+  .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 1px solid #1e2a3d; color: #9fb0c8; font-size: 14px; letter-spacing: .22em; font-weight: 700; }
+  .mid .arrows { font-size: 26px; letter-spacing: .1em; color: #5b6b82; margin-top: 2px; }
+</style>
+<div class="side low">
+  <div><div class="name">COALITION RELIEF NETWORK</div><div class="sub">Low side &middot; partners and field teams</div></div>
+  <div class="mark">UNCLASSIFIED // DEMO</div>
+</div>
+<div class="mid"><div>BOUNDARY</div><div class="arrows">&#8644;</div></div>
+<div class="side high">
+  <div><div class="name">JTF OPERATIONS CENTER</div><div class="sub">High side &middot; watch floor</div></div>
+  <div class="mark">SECRET // DEMO</div>
+</div>

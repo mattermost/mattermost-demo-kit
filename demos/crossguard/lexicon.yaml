@@ -1,0 +1,5 @@
+# Kokoro pronunciation overrides: word -> IPA (Kokoro/misaki phoneme set).
+# Applied as [word](/phonemes/) at render time, so captions keep the plain word.
+CrossGuard: kɹˈɔsɡɑɹd
+Arlen: ˈɑɹlən
+Kalo: kˈɑlO

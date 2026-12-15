@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Works with the bash 3.2 that macOS ships (hence the ${a[@]+...} array guards).
+# Runs a demo kit command inside the recorder container (engine/Dockerfile), building the image
+# when its inputs change. DEMO_RUNNER=host runs on the host instead (Linux, after `make setup-host`).
+#
+#   bin/demo [--demo DIR] COMMAND [ARGS...]      see engine/demo.py for commands
+#
+# Before stack and filming commands it fetches what the demo needs (plugin releases with `gh`,
+# source checkouts with `git`, using your own logins), and mounts host paths the demo names.
+set -euo pipefail
+
+KIT=$(cd "$(dirname "$0")/.." && pwd -P)
+IMAGE_REPO=demo-kit-recorder
+
+if [ "${DEMO_RUNNER:-container}" = host ]; then
+  exec "$KIT/.venv/bin/python" -I "$KIT/engine/demo.py" "$@"
+fi
+
+die() { echo "demo: $*" >&2; exit 1; }
+command -v docker >/dev/null || die "Docker is not installed (https://docs.docker.com/get-docker/)"
+docker info >/dev/null 2>&1 || die "cannot reach the Docker engine: is Docker running, and can you use it without sudo?"
+
+demo_dir=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [ "${args[$i]}" = --demo ]; then
+    demo_dir=$(cd "${args[$((i + 1))]}" && pwd -P)
+    args[$((i + 1))]=$demo_dir
+  fi
+done
+cmd=""
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[$i]}" in
+    --demo) i=$((i + 1)) ;;
+    -*) ;;
+    *) cmd=${args[$i]}; break ;;
+  esac
+done
+
+sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
+
+mkdir -p "$KIT/.cache/build" "$KIT/.cache/home" "$KIT/.cache/huggingface"
+cat "$KIT"/demos/*/requirements.txt > "$KIT/.cache/build/demo-requirements.txt" 2>/dev/null || :
+tag=$(cat "$KIT/engine/Dockerfile" "$KIT/engine/requirements.txt" "$KIT/engine/director/package-lock.json" \
+  "$KIT/.cache/build/demo-requirements.txt" | sha | cut -c1-12)
+image="$IMAGE_REPO:$tag"
+
+if [ "$cmd" = setup ] || ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "building the recorder image $image (first time: about 10 minutes and 4 GB)" >&2
+  docker build -t "$image" -f "$KIT/engine/Dockerfile" "$KIT" >&2
+fi
+
+sock=/var/run/docker.sock
+case "${DOCKER_HOST:-}" in unix://*) sock=${DOCKER_HOST#unix://} ;; esac
+[ -S "$sock" ] || die "no Docker socket at $sock (set DOCKER_HOST=unix:///path/to/docker.sock)"
+
+run_flags=(--rm --init --shm-size=2g
+  -v "$KIT:$KIT" -w "$KIT"
+  -v "$sock:/var/run/docker.sock"
+  --add-host=host.docker.internal:host-gateway
+  -e DEMO_HOST=host.docker.internal -e HOST_HOME="$HOME"
+  -e HOME="$KIT/.cache/home" -e HF_HOME="$KIT/.cache/huggingface")
+[ -n "${GITHUB_TOKEN:-}" ] && run_flags+=(-e GITHUB_TOKEN)
+if [ "$(uname -s)" = Linux ]; then
+  run_flags+=(--user "$(id -u):$(id -g)" --group-add "$(stat -c %g "$sock")")
+fi
+[ -t 0 ] && [ -t 1 ] && run_flags+=(-t)
+
+have_gh() { command -v gh >/dev/null && gh auth status >/dev/null 2>&1; }
+recorder() { docker run "${run_flags[@]}" ${extra[@]+"${extra[@]}"} "$image" python -I -B "$KIT/engine/demo.py" "$@"; }
+extra=()
+
+if [ "$cmd" = setup ]; then
+  recorder warm
+  echo "recorder ready: $image"
+  exit 0
+fi
+
+if [ -n "$demo_dir" ] && [ "$cmd" != new ]; then
+  plan=$(recorder --demo "$demo_dir" plan) || die "demo.yaml did not load (run: make config)"
+  while IFS=$'\t' read -r kind a b c d; do
+    case "$kind" in
+      mount)
+        [ -e "$a" ] && extra+=(-v "$a:$a:ro") ;;
+      git)
+        if [ ! -d "$c" ]; then
+          echo "fetching source $a${b:+ @ $b}" >&2
+          gh_repo=$(printf '%s' "$a" | sed -nE 's#^(https://|git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
+          if [ -n "$gh_repo" ] && have_gh; then
+            out=$(gh repo clone "$gh_repo" "$c" -- -q --depth 1 ${b:+--branch "$b"} 2>&1) \
+              || { echo "$out" >&2; die "gh repo clone $gh_repo failed (do you have access?)"; }
+          else
+            out=$(GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 ${b:+--branch "$b"} "$a" "$c" 2>&1) \
+              || { echo "$out" >&2; die "git clone $a failed: for private GitHub repos install gh and run gh auth login"; }
+          fi
+        fi ;;
+      release)
+        if ! compgen -G "$d/$c" >/dev/null; then
+          echo "fetching plugin release $a @ $b" >&2
+          mkdir -p "$d"
+          if have_gh; then
+            tag_arg=(); [ "$b" != latest ] && tag_arg=("$b")
+            gh release download ${tag_arg[@]+"${tag_arg[@]}"} -R "$a" -p "$c" -D "$d" --clobber || die "gh release download $a failed"
+          else
+            recorder fetch-release "$a" "$b" "$c" "$d" || die "download failed; for private repos install gh and run gh auth login"
+          fi
+        fi ;;
+    esac
+  done <<< "$plan"
+fi
+
+[ "$cmd" = fetch ] && { echo "fetched everything the demo needs" >&2; exit 0; }
+exec docker run "${run_flags[@]}" ${extra[@]+"${extra[@]}"} "$image" python -I -B "$KIT/engine/demo.py" "${args[@]}"

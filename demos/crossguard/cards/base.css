@@ -1,0 +1,7 @@
+html, body { margin: 0; width: 2560px; height: 1440px; overflow: hidden; }
+body { font-family: "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+.dark { background: radial-gradient(1400px 900px at 50% 40%, #13213a 0%, #0b1220 70%); color: #e8edf5; }
+.light { background: #f6f8fb; color: #1e325c; }
+.kicker { font-size: 34px; letter-spacing: .28em; font-weight: 700; text-transform: uppercase; }
+.mark { display: inline-block; font-size: 26px; font-weight: 800; letter-spacing: .14em; padding: 12px 22px; border-radius: 6px; color: #fff; }
+.green { background: #007a33; } .red { background: #c8102e; }
