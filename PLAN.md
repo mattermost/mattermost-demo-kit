@@ -47,7 +47,7 @@ machine, runs Claude Code and describes a demo.** So:
 | B | Port CrossGuard | Done. `make verify` 10/10; a recorded take and render through the kit (see below). |
 | C | Skills and references | Done |
 | D | Second plugin, single server, end to end with the user through G1 to G3 | **Open: choose the plugin** |
-| E | README, tidy-up | Done. The old `crossguard-demo/` folder is untouched; delete it when you're happy with the port. |
+| E | README, tidy-up | Done. The old `crossguard-demo/` folder was deleted on 2026-12-15. |
 
 ## Port acceptance (phase B)
 
