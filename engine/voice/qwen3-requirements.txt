@@ -1,0 +1,5 @@
+# Host environment for meta.tts: qwen3 (engine/voice_host.py), built by bin/demo in <kit>/.cache/host-voice/qwen3/.
+# Linux with an NVIDIA GPU (CUDA). macOS (MLX) is not supported yet.
+qwen-tts==0.1.1
+PyYAML==6.0.4
+soundfile

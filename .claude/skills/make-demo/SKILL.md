@@ -26,9 +26,9 @@ which take the cut came from. Update it at the end of every phase.
 | # | Phase | Do | Skill |
 |---|---|---|---|
 | 0 | Environment | `make -C <kit> doctor`; `make -C <kit> setup` if the recorder image is missing. Make sure `local.env` has `DEMO_LICENSE` (ask the user for the path). | `recording-env` |
-| 1 | Intake | From the user's description, identify the plugin and its GitHub repo (`gh repo view mattermost/mattermost-plugin-<name>`, or ask), and what they want the demo to show. Ask once, in one message, only what the description leaves open: audience (customer-facing or internal), target length (default 2:30 to 3:30), plugin version (default: latest release), anything that must or must not appear. `make -C <kit> new NAME=<name>`; in its `demo.yaml` set `sources:` (the plugin repo, at the release tag) and `stack.plugins` (the release); `make fetch`. Record the brief in PLAN.md. | |
+| 1 | Intake | From the user's description, identify the plugin and its GitHub repo (`gh repo view mattermost/mattermost-plugin-<name>`, or ask), and what they want the demo to show. Ask once, in one message, only what the description leaves open: audience (customer-facing or internal), target length (default 2:30 to 3:30), plugin version (default: latest release), anything that must or must not appear, and the **narration engine** (always ask unless the user named one; see below). `make -C <kit> new NAME=<name>`; in its `demo.yaml` set `sources:` (the plugin repo, at the release tag) and `stack.plugins` (the release); `make fetch`. Record the brief in PLAN.md. | |
 | 1b | Research | Read the fetched source in `<kit>/.cache/src/`. Write the ground-truth table, what the plugin does not do, the setup it needs, and the stand-in list into PLAN.md. | `research-plugin` |
-| 2 | Story and script | Propose two or three scenarios; after the user picks, write the cast and scenes in `demo.yaml`, draft the cards, `make config`. Run `make audition` so the user can hear voices. | `write-demo-script`, `narration` |
+| 2 | Story and script | Propose two or three scenarios; after the user picks, write the cast and scenes in `demo.yaml`, draft the cards, `make config`. Let the user hear voices: `make audition` for Kokoro; for Qwen3, `make voice SCENES=<one scene>` per candidate voice. | `write-demo-script`, `narration` |
 | **G1** | **Script and voice approval** | Show the script as a table (scene, narration, what happens on screen) and the audition files. Run the G1 list in `docs/review-checklist.md`. Stop until the user approves. | |
 | 3 | Spikes | Prove each risky beat on a throwaway run before building everything: can the camera user run the command, does the content check really pass or block this text, does enabling X replay history. Fold findings into the script and PLAN.md. | `demo-env` |
 | 4 | Stack and stand-ins | Plugin setup in `hooks/setup.py`; stand-ins in `services/`; `make verify` passes. | `demo-env`, `build-stand-in` |
@@ -38,6 +38,15 @@ which take the cut came from. Update it at the end of every phase.
 | 7 | Review rounds | Apply notes: script or voice changes need `make voice`, then `make record`, then `make render`; card or caption changes need only `make render`. Usually one or two rounds. | `edit-demo` |
 | **G3** | **Final approval** | Run the G3 list, then stop for approval. | |
 | 8 | Wrap-up | Mark PLAN.md final with the source take; `make down`; list the deliverables with full paths; note open items such as marketing review. | |
+
+## Narration engine
+
+Unless the user's request names one, ask which engine to use, as part of the intake question:
+
+- **Kokoro** (default): runs anywhere, inside the recorder, in about a minute per script. Good, slightly synthetic voice; anyone can re-render the demo.
+- **Qwen3-TTS 1.7B**: a more natural voice with a plain-English style instruction, but it needs a Linux machine with an NVIDIA GPU (about 5 GB of free video memory), and so does anyone who later re-voices the demo. Not available on macOS yet.
+
+Set `meta.tts` (and `meta.voice`) from the answer and record the choice in PLAN.md. Details: the `narration` skill.
 
 ## Rules
 

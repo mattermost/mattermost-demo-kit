@@ -85,8 +85,11 @@ tests/             engine unit tests (make test)
 | `film-demo` | Rehearsing, recording, custom actions |
 | `edit-demo` | Cards, zooms, captions, exports, review rounds |
 
-**Linux with an NVIDIA GPU:** `make setup-host` and `export DEMO_RUNNER=host`
-run the same commands on the host, with the voice on the GPU. Optional; the
-container is the default everywhere.
+**Narration engines:** Kokoro (default) runs anywhere. Qwen3-TTS 1.7B (`meta.tts: qwen3`)
+sounds more natural but needs Linux with an NVIDIA GPU (about 5 GB free video memory);
+the kit sets up its host environment on first use. Claude asks which one you want.
+
+**Linux host mode:** `make setup-host` and `export DEMO_RUNNER=host` run the kit on the
+host instead of the container. Optional; the container is the default everywhere.
 
 Never commit `local.env`, a license, `.cache/` or anything under `out/`; `.gitignore` covers them.

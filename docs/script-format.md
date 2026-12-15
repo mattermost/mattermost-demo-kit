@@ -25,8 +25,11 @@ vars:                       # optional; exported to compose, hooks and later ${.
 meta:
   title: "Example: A Day at Harbor Ops"   # shown nowhere on screen; for humans
   slug: example-demo        # output file names; default: the folder name
-  voice: am_michael         # Kokoro voice (make audition)
-  speed: 1.0
+  tts: kokoro               # kokoro (default, runs anywhere) or qwen3 (Qwen3-TTS 1.7B, Linux + NVIDIA GPU)
+  voice: am_michael         # kokoro: am_michael, af_heart, bf_emma, ... (make audition); qwen3: aiden, ryan, ...
+  speed: 1.0                # kokoro only
+  seed: 1234                # qwen3: same seed + same text = identical audio
+  style: "Speak as a calm, confident product-video narrator ..."   # qwen3: delivery instruction
   narration_tail_s: 0.6     # silence after a stage scene's narration
   thumbnail: {scene: s3, offset_s: 6}   # default: middle of the first stage run
 ```
@@ -208,6 +211,7 @@ engine instead.
 |---|---|
 | `out/resolved.json` | every command (the expanded config) |
 | `out/voice/<scene>.wav`, `durations.json`, `words.json`, `texts.json`, `preview.wav` | `make voice` |
+| `out/voice/raw/<scene>.wav` (qwen3 only, rendered on the host GPU) | `make voice` |
 | `out/voice/auditions/<voice>.wav` | `make audition` |
 | `out/verify/*.png` | `make verify` |
 | `out/takes/<stamp>/capture.mp4`, `markers.json` | `make record` (`-rehearse` takes have no capture) |

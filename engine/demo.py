@@ -30,17 +30,9 @@ KIT = Path(__file__).resolve().parent.parent
 DIRECTOR = KIT / "engine" / "director"
 
 
-def stale_voice(cfg):
-    voice = Path(cfg["paths"]["out"]) / "voice"
-    texts = voice / "texts.json"
-    if not texts.exists():
-        return [s["id"] for s in cfg["scenes"]]
-    done = json.loads(texts.read_text())
-    return [s["id"] for s in cfg["scenes"] if done.get(s["id"]) != " ".join(s["narration"].split())]
-
-
 def require_voice(cfg):
-    stale = stale_voice(cfg)
+    from demokit import voice
+    stale = voice.stale(cfg)
     if stale:
         sys.exit(f"narration is missing or out of date for {', '.join(stale)}: run `make voice` first")
 
@@ -149,6 +141,8 @@ def main():
             print(f"mount\t{m}")
         for item in config.fetch_plan(cfg):
             print("\t".join(item))
+        if cfg["meta"]["tts"] != "kokoro":
+            print(f"host-voice\t{cfg['meta']['tts']}")
     elif cmd == "config":
         print_layout(cfg)
     elif cmd == "up":
@@ -160,6 +154,13 @@ def main():
         stack.up(cfg)
     elif cmd == "voice":
         from demokit import voice
+        if cfg["meta"]["tts"] != "kokoro" and os.environ.get("DEMO_RUNNER") != "container":
+            # In the container bin/demo has already run the host step; in host mode it is ours to run.
+            host_py = KIT / ".cache" / "host-voice" / cfg["meta"]["tts"] / "bin" / "python"
+            if not host_py.exists():
+                sys.exit(f"no {cfg['meta']['tts']} host environment yet: run `make voice` once without DEMO_RUNNER=host")
+            subprocess.run([str(host_py), "-I", "-B", str(KIT / "engine" / "voice_host.py"), "--demo",
+                            cfg["paths"]["demo"], *args.rest], check=True)
         voice.render(cfg, set(args.rest))
     elif cmd == "audition":
         from demokit import voice

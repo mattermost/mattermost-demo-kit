@@ -13,7 +13,8 @@ KIT=$(cd "$(dirname "$0")/.." && pwd -P)
 IMAGE_REPO=demo-kit-recorder
 
 if [ "${DEMO_RUNNER:-container}" = host ]; then
-  exec "$KIT/.venv/bin/python" -I "$KIT/engine/demo.py" "$@"
+  [ -x "$KIT/.venv/bin/python" ] || { echo "demo: host mode needs: make setup-host" >&2; exit 1; }
+  exec "$KIT/.venv/bin/python" -I -B "$KIT/engine/demo.py" "$@"
 fi
 
 die() { echo "demo: $*" >&2; exit 1; }
@@ -59,16 +60,34 @@ run_flags=(--rm --init --shm-size=2g
   -v "$sock:/var/run/docker.sock"
   --add-host=host.docker.internal:host-gateway
   -e DEMO_HOST=host.docker.internal -e HOST_HOME="$HOME"
-  -e HOME="$KIT/.cache/home" -e HF_HOME="$KIT/.cache/huggingface")
+  -e HOME="$KIT/.cache/home" -e HF_HOME="$KIT/.cache/huggingface" -e TORCH_HOME="$KIT/.cache/torch")
 [ -n "${GITHUB_TOKEN:-}" ] && run_flags+=(-e GITHUB_TOKEN)
 if [ "$(uname -s)" = Linux ]; then
   run_flags+=(--user "$(id -u):$(id -g)" --group-add "$(stat -c %g "$sock")")
 fi
 [ -t 0 ] && [ -t 1 ] && run_flags+=(-t)
 
+# Narration engines that need the host GPU run here, in their own environment, before `voice` runs in the recorder.
+host_voice() {
+  local engine=$1; shift
+  local env="$KIT/.cache/host-voice/$engine" req="$KIT/engine/voice/$engine-requirements.txt"
+  local stamp="$env/.installed-$(sha < "$req" | cut -c1-12)"
+  if [ ! -f "$stamp" ]; then
+    echo "setting up the host environment for $engine narration (first time: a few GB)" >&2
+    if command -v uv >/dev/null; then
+      uv venv -q --python 3.12 "$env" && VIRTUAL_ENV="$env" uv pip install -q -r "$req" || die "installing $engine failed"
+    else
+      python3 -m venv "$env" && "$env/bin/pip" install -q -r "$req" || die "installing $engine failed (needs python3 with venv)"
+    fi
+    touch "$stamp"
+  fi
+  "$env/bin/python" -I -B "$KIT/engine/voice_host.py" "$@"
+}
+
 have_gh() { command -v gh >/dev/null && gh auth status >/dev/null 2>&1; }
 recorder() { docker run "${run_flags[@]}" ${extra[@]+"${extra[@]}"} "$image" python -I -B "$KIT/engine/demo.py" "$@"; }
 extra=()
+host_engine=""
 
 if [ "$cmd" = setup ]; then
   recorder warm
@@ -94,6 +113,8 @@ if [ -n "$demo_dir" ] && [ "$cmd" != new ]; then
               || { echo "$out" >&2; die "git clone $a failed: for private GitHub repos install gh and run gh auth login"; }
           fi
         fi ;;
+      host-voice)
+        host_engine=$a ;;
       release)
         if ! compgen -G "$d/$c" >/dev/null; then
           echo "fetching plugin release $a @ $b" >&2
@@ -110,4 +131,12 @@ if [ -n "$demo_dir" ] && [ "$cmd" != new ]; then
 fi
 
 [ "$cmd" = fetch ] && { echo "fetched everything the demo needs" >&2; exit 0; }
+if [ "$cmd" = voice ] && [ -n "${host_engine:-}" ]; then
+  scene_args=(); seen=""
+  for a in "${args[@]}"; do
+    if [ -n "$seen" ]; then scene_args+=("$a"); fi
+    [ "$a" = voice ] && seen=1
+  done
+  host_voice "$host_engine" --demo "$demo_dir" ${scene_args[@]+"${scene_args[@]}"}
+fi
 exec docker run "${run_flags[@]}" ${extra[@]+"${extra[@]}"} "$image" python -I -B "$KIT/engine/demo.py" "${args[@]}"

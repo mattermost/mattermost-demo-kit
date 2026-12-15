@@ -151,3 +151,12 @@ def test_demo_host_reaches_servers(tmp_path, monkeypatch):
 def test_tilde_means_the_host_home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOST_HOME", "/Users/someone")
     assert config.expand_user("~/lic/x.mattermost-license") == "/Users/someone/lic/x.mattermost-license"
+
+
+def test_tts_defaults_and_validation(tmp_path):
+    cfg = config.load(write(tmp_path, minimal()), write=False)
+    assert (cfg["meta"]["tts"], cfg["meta"]["voice"]) == ("kokoro", "am_michael")
+    cfg = config.load(write(tmp_path, minimal(meta={"tts": "qwen3"})), write=False)
+    assert (cfg["meta"]["voice"], cfg["meta"]["seed"]) == ("aiden", 1234) and cfg["meta"]["style"]
+    with pytest.raises(config.ConfigError, match="meta.tts"):
+        config.load(write(tmp_path, minimal(meta={"tts": "espeak"})), write=False)

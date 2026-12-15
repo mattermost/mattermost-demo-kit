@@ -59,6 +59,8 @@ right. Add a new trap here the moment you find one, with its symptom and fix.
 | A caption ends with one orphaned word | Splitting by length only | **(kit)** split by sentence first, then evenly, preferring commas |
 | A name is mispronounced | Kokoro guesses from spelling | Add `Word: IPA` to the demo's `lexicon.yaml`, re-run `make voice`, listen to `out/voice/preview.wav` |
 | An action parameter is missing (`zoom` fails reading `on`) | PyYAML follows YAML 1.1, where `on`, `off`, `yes` and `no` are booleans | **(kit)** the loader treats only `true` and `false` as booleans |
+| qwen3 narration fails with CUDA out of memory | The 1.7B model needs about 4.6 GB of video memory, and another process (a second model, a game, GPU-heavy browser tabs) holds the rest | Close what holds the GPU (`nvidia-smi` lists it); `voice_host.py` warns when under 5 GB is free |
+| qwen3 word times or captions drift | The model gives no word times; they come from forced alignment | **(kit)** `make voice` prints a confidence per scene and warns below 0.6; listen to that scene for a skipped or repeated word |
 | An `at:` cue fails: "not in narration" | Narration changed after `make voice` | Re-run `make voice`. The kit refuses to record with stale narration |
 | A scene overruns its narration | Real crossings or waits are slower than the words | Move the beat earlier with `at:` and `lead:`, or add words; the edit keeps the stage time either way |
 

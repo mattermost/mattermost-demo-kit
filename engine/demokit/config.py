@@ -124,8 +124,14 @@ def load(demo: Path, write=True) -> dict:
     meta = cfg.setdefault("meta", {})
     meta.setdefault("slug", demo.name)
     meta.setdefault("title", demo.name)
-    meta.setdefault("voice", "am_michael")
+    meta.setdefault("tts", "kokoro")
+    if meta["tts"] not in ("kokoro", "qwen3"):
+        raise ConfigError("meta.tts must be kokoro or qwen3")
+    meta.setdefault("voice", "am_michael" if meta["tts"] == "kokoro" else "aiden")
     meta.setdefault("speed", 1.0)
+    meta.setdefault("seed", 1234)
+    meta.setdefault("style", "Speak as a calm, confident product-video narrator: warm, clear and measured, "
+                             "with natural emphasis.")
     meta.setdefault("narration_tail_s", 0.6)
 
     stack = cfg.setdefault("stack", {})

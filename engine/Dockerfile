@@ -12,7 +12,7 @@ COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker/compose-bin:v2.40.3 /docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
 
 RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir -q torch --index-url https://download.pytorch.org/whl/cpu
+    && /opt/venv/bin/pip install --no-cache-dir -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 # demo-requirements.txt is every demo's requirements.txt, concatenated by bin/demo.
 COPY engine/requirements.txt .cache/build/demo-requirements.txt /tmp/kit/
 RUN /opt/venv/bin/pip install --no-cache-dir -q -r /tmp/kit/requirements.txt -r /tmp/kit/demo-requirements.txt \
