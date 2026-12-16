@@ -65,6 +65,27 @@ stack:
 - In `services/compose.yml` a server's container is `mattermost-<name>`, reachable on port 8065, and its database is `postgres-<name>`.
 - The kit sets the defaults listed in `docs/traps.md` (no tours, no banners, full names, CRT off).
 
+### An external stack
+
+To film a Mattermost that something else starts and seeds (for example a
+mattermost-preview dataset), set `external: true`. The kit then only checks the
+servers answer and that `api_user` can sign in; it never starts, resets or
+stops them, so reset them yourself before each take.
+
+```yaml
+stack:
+  external: true
+  password: ${DEMO_PASSWORD}  # the camera user's current password; DEMO_* shell variables reach the recorder
+  api_user: priya.raman       # who the director signs in as for lookups; default: the first window's user
+  servers:
+    preview: {port: 8066, site_name: Meridian SOC}   # host defaults to preview.test, mapped to ${DEMO_HOST}
+```
+
+- `teams`, `preroll.backstory`, `preroll.clear_posts`, `plugins`, `license`, `services`, `setup_hook`, `env`, `config`, `image` and `theme` are setup the kit would skip, so `make config` rejects them.
+- `cast` is optional and only names people in the stage header.
+- Only users who can sign in with `password` can act: actions with another `user:` (such as `api_post`) fail unless the server lets that user sign in too.
+- The demo folder can live outside the kit: `bin/demo --demo /path/to/demo <command>` mounts it at the same path.
+
 ### hooks/setup.py
 
 Runs after users, teams, channels, license, plugins, config and roles, and

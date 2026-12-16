@@ -62,6 +62,12 @@ run_flags=(--rm --init --shm-size=2g
   -e DEMO_HOST=host.docker.internal -e HOST_HOME="$HOME"
   -e HOME="$KIT/.cache/home" -e HF_HOME="$KIT/.cache/huggingface" -e TORCH_HOME="$KIT/.cache/torch")
 [ -n "${GITHUB_TOKEN:-}" ] && run_flags+=(-e GITHUB_TOKEN)
+# A demo kept in another repo is mounted at its own path; its out/ is written there.
+case "$demo_dir" in "" | "$KIT" | "$KIT"/*) ;; *) run_flags+=(-v "$demo_dir:$demo_dir") ;; esac
+# DEMO_* variables from the caller reach demo.yaml's ${...} references, as they do in host mode.
+for v in $(compgen -e); do
+  case "$v" in DEMO_HOST | DEMO_RUNNER) ;; DEMO_*) run_flags+=(-e "$v") ;; esac
+done
 if [ "$(uname -s)" = Linux ]; then
   run_flags+=(--user "$(id -u):$(id -g)" --group-add "$(stat -c %g "$sock")")
 fi

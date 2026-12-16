@@ -148,6 +148,45 @@ def test_demo_host_reaches_servers(tmp_path, monkeypatch):
     assert cfg["stage"]["windows"][1]["url"] == "http://host.docker.internal:28090/"
 
 
+def external(**over):
+    doc = {
+        "stack": {"external": True, "password": "${DEMO_PASSWORD}", "servers": {"preview": {"port": 8066}}},
+        "stage": {"windows": [{"name": "w", "server": "preview", "user": "priya", "path": "/soc/channels/alerts"}]},
+        "scenes": [{"id": "s1", "narration": "Hi.", "actions": []}],
+    }
+    doc.update(over)
+    return doc
+
+
+def test_bundled_stack_is_not_external(tmp_path):
+    cfg = config.load(write(tmp_path, minimal()), write=False)
+    assert cfg["stack"]["external"] is False and cfg["stack"]["api_user"] == "admin"
+    assert cfg["preroll"]["clear_posts"] is True
+
+
+def test_external_stack_films_as_the_camera_user(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSWORD", "one-off")
+    cfg = config.load(write(tmp_path, external()), write=False)
+    assert cfg["stack"]["api_user"] == "priya" and cfg["stack"]["password"] == "one-off"
+    assert cfg["preroll"]["clear_posts"] is False and cfg["teams"] == {} and cfg["cast"] == {}
+    assert cfg["stack"]["servers"]["preview"]["url"] == "http://preview.test:8066"
+    assert config.fetch_plan(cfg) == []
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda d: d["stack"].update(plugins=[{"bundle": "x.tar.gz"}]), "stack.plugins"),
+    (lambda d: d["stack"]["servers"]["preview"].update(theme="onyx"), "stack.servers.preview.theme"),
+    (lambda d: d.update(teams={"preview": [{"name": "t"}]}), "teams"),
+    (lambda d: d.update(preroll={"backstory": [{"server": "preview", "channel": "t/c", "posts": []}]}), "preroll.backstory"),
+])
+def test_external_stack_rejects_setup_it_would_ignore(tmp_path, monkeypatch, mutate, message):
+    monkeypatch.setenv("DEMO_PASSWORD", "one-off")
+    doc = external()
+    mutate(doc)
+    with pytest.raises(config.ConfigError, match=message):
+        config.load(write(tmp_path, doc), write=False)
+
+
 def test_tilde_means_the_host_home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOST_HOME", "/Users/someone")
     assert config.expand_user("~/lic/x.mattermost-license") == "/Users/someone/lic/x.mattermost-license"

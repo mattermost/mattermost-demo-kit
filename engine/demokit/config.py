@@ -139,6 +139,9 @@ def load(demo: Path, write=True) -> dict:
     meta.setdefault("label", "MATTERMOST")
 
     stack = cfg.setdefault("stack", {})
+    stack.setdefault("external", False)
+    if stack["external"]:
+        check_external(cfg)
     stack.setdefault("project", meta["slug"])
     stack.setdefault("image", DEFAULT_IMAGE)
     stack.setdefault("password", "password")
@@ -203,13 +206,15 @@ def load(demo: Path, write=True) -> dict:
                 ch.setdefault("members", t["members"])
 
     preroll = cfg.setdefault("preroll", {})
-    preroll.setdefault("clear_posts", True)
+    preroll.setdefault("clear_posts", not stack["external"])
     preroll.setdefault("backstory", [])
     preroll.setdefault("checks", [])
     for b in preroll["backstory"]:
         b.setdefault("hours_ago", 21)
 
     cfg["stage"] = layout(cfg.get("stage") or {}, servers, demo)
+    camera = next((w["user"] for w in cfg["stage"]["windows"] if w["kind"] == "mattermost"), "admin")
+    stack.setdefault("api_user", camera if stack["external"] else "admin")
     cfg.setdefault("scenes", [])
     seen = set()
     for scene in cfg["scenes"]:
@@ -244,6 +249,26 @@ def load(demo: Path, write=True) -> dict:
         out.mkdir(exist_ok=True)
         (out / "resolved.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
     return cfg
+
+
+EXTERNAL_UNUSED = {
+    "stack": ("plugins", "license", "services", "setup_hook", "env", "config", "image", "subnet"),
+    "server": ("env", "config", "image", "theme"),
+}
+
+
+def check_external(cfg):
+    """An external stack is started, seeded and reset by something else; the kit only films it."""
+    stack = cfg["stack"]
+    unused = [f"stack.{k}" for k in EXTERNAL_UNUSED["stack"] if stack.get(k)]
+    for name, s in (stack.get("servers") or {}).items():
+        unused += [f"stack.servers.{name}.{k}" for k in EXTERNAL_UNUSED["server"] if s.get(k)]
+    if cfg.get("teams"):
+        unused.append("teams")
+    preroll = cfg.get("preroll") or {}
+    unused += [f"preroll.{k}" for k in ("clear_posts", "backstory") if preroll.get(k)]
+    if unused:
+        raise ConfigError(f"stack.external: true, so the kit does not set up the servers; remove {', '.join(unused)}")
 
 
 def outside_paths(cfg) -> list:

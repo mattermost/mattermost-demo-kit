@@ -74,7 +74,10 @@ def doctor(cfg=None) -> bool:
         host = cfg["host"]
         for name, s in cfg["stack"]["servers"].items():
             busy = socket.socket().connect_ex((host, s["port"])) == 0
-            note(not busy, f"port {s['port']} ({name}): {'in use (fine if this demo is up)' if busy else 'free'}")
+            if cfg["stack"]["external"]:
+                note(busy, f"port {s['port']} ({name}): {'answering' if busy else 'nothing there yet; start the external server'}")
+            else:
+                note(not busy, f"port {s['port']} ({name}): {'in use (fine if this demo is up)' if busy else 'free'}")
         lic = cfg["stack"].get("license")
         found = bool(lic) and Path(lic).is_file()
         note(found, "license: " + ("found" if found else "none; put DEMO_LICENSE=<path> in local.env, or the UI shows an unlicensed badge"))

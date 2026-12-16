@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from .mm import Session, retry, wait_ping
+from .mm import MMError, Session, retry, wait_ping
 
 BASE_ENV = {
     "TZ": "UTC",
@@ -178,8 +178,23 @@ def is_up(cfg) -> bool:
     return bool(r.stdout.strip())
 
 
+def check_external(cfg):
+    stack = cfg["stack"]
+    for name, s in stack["servers"].items():
+        wait_ping(s["api"], timeout_s=30)
+        try:
+            Session(s["api"], stack["api_user"], stack["password"])
+        except MMError as e:
+            raise RuntimeError(f"{name}: {e}; is stack.password current for the running server?") from None
+    print("External stack ready (the kit does not start, reset or stop it):")
+    for name, s in stack["servers"].items():
+        print(f"  {name:8} {s['url']}  (as {stack['api_user']})   [reached at {s['api']}]")
+
+
 def up(cfg):
     stack = cfg["stack"]
+    if stack["external"]:
+        return check_external(cfg)
     compose_file(cfg)
     if is_up(cfg):
         raise RuntimeError(f"stack {stack['project']} is already running: use `make reset` for a fresh pre-roll")
@@ -289,5 +304,7 @@ def up(cfg):
 
 
 def down(cfg):
+    if cfg["stack"]["external"]:
+        return
     compose_file(cfg)
     compose(cfg, "down", "--remove-orphans", "--volumes")

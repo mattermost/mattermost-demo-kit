@@ -84,7 +84,7 @@ async function channelId(server: string, teamChannel: string) {
     const key = `${server}:${teamChannel}`;
     if (!channelIds.has(key)) {
         const [team, channel] = teamChannel.split('/');
-        channelIds.set(key, (await api(server, 'admin', 'GET', `/api/v4/teams/name/${team}/channels/name/${channel}`)).id);
+        channelIds.set(key, (await api(server, cfg.stack.api_user, 'GET', `/api/v4/teams/name/${team}/channels/name/${channel}`)).id);
     }
     return channelIds.get(key)!;
 }
@@ -270,7 +270,7 @@ async function latestPostBy(server: string, channel: string, user: string, text:
     const s = await session(server, user);
     const deadline = Date.now() + 10000;
     while (Date.now() < deadline) {
-        const pl = await api(server, 'admin', 'GET', `/api/v4/channels/${await channelId(server, channel)}/posts?per_page=20`);
+        const pl = await api(server, cfg.stack.api_user, 'GET', `/api/v4/channels/${await channelId(server, channel)}/posts?per_page=20`);
         const hit = pl.order.map((id: string) => pl.posts[id]).find((p: any) => p.user_id === s.uid && p.message === text);
         if (hit) {
             return hit.id as string;
@@ -481,7 +481,7 @@ async function run(scene: Scene, a: Action) {
         const id = refs.get(p.ref)!;
         const name = EMOJI_API_NAME[p.emoji] ?? p.emoji;
         await waitUntil(`${p.emoji} on ${win}`, async () => {
-            const rs = await api(t.server, 'admin', 'GET', `/api/v4/posts/${id}/reactions`);
+            const rs = await api(t.server, cfg.stack.api_user, 'GET', `/api/v4/posts/${id}/reactions`);
             return (rs ?? []).some((r: any) => r.emoji_name === name);
         });
         await page(win).locator(`#post_${id} .post-reaction-list`).waitFor({timeout: 10000}).catch(() => {});
@@ -519,7 +519,7 @@ async function run(scene: Scene, a: Action) {
 
 async function preflight() {
     for (const win of cfg.stage.windows) {
-        if (win.kind !== 'mattermost' || !win.channel) {
+        if (cfg.stack.external || win.kind !== 'mattermost' || !win.channel) {
             continue;
         }
         const allowed = cfg.preroll.backstory.filter((b) => b.server === win.server && b.channel === win.channel)
