@@ -17,7 +17,7 @@ export type Win = Rect & {
 };
 
 export type Action = Record<string, any>;
-export type Scene = {id: string; title: string; narration: string; actions: Action[]; card: {html: string} | null};
+export type Scene = {id: string; title: string; narration: string; actions: Action[]; card: {html?: string; type?: 'title' | 'section' | 'end'} | null};
 
 export type DemoConfig = {
     meta: {title: string; slug: string; voice: string; narration_tail_s: number};
@@ -53,7 +53,7 @@ export type Ctx = {
     record: boolean;
     out: string;             // this take's folder
     refs: Map<string, string>;  // post refs -> post ids
-    markers: {zooms: Array<{scene: string; start: number; hold: number; rect: Rect}>};
+    markers: {zooms: Array<{scene: string; start: number; hold: number; rect: Rect; level?: string}>};
     sleep(ms: number): Promise<void>;
     jitter(lo: number, hi: number): number;
     log(msg: string): void;

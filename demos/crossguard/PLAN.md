@@ -1,6 +1,6 @@
 # CrossGuard Demo Video: Production Plan
 
-Status: FINAL (approved 2026-12-15). Deliverables in out/final/; source take out/takes/2026-12-15T00-23-40. Voice: am_michael.
+Status: FINAL (approved 2026-12-15), re-rendered in the house look the same day (section 13, card copy awaiting review). Deliverables in out/final/; source take out/takes/2026-12-15T17-40-11 (kit). Voice: am_michael.
 
 ## 1. Goal
 
@@ -547,3 +547,16 @@ Changes these results force:
 **Result**
 
 - Take 5 (`out/takes/2026-12-15T00-23-40`) runs 2:50 in all.
+
+## 13. House look (2026-12-15)
+
+Re-rendered in the kit's Mattermost house look (brand file and renderer from the
+`product-demo` skill), from the kit take `out/takes/2026-12-15T17-40-11` with
+Kokoro `am_michael`. Narration and footage are unchanged; total 2:50.
+
+- **Cold open (`s0`)** is a brand title card. New copy, pending your review: headline "Ground truth here. / The full picture there." (the approved line did not fit the card), subhead "Typhoon Kestrel, Port Arlen. Two networks, one response.", footer "A fictional scenario. All names and markings are notional." The two-network diagram moved to the intro.
+- **Intro (`s0b`)** keeps its window map as an HTML card in the brand fonts and colours, headline "Two networks, one guard."
+- **Outcome (`s6`)** is a brand end card: "What you saw", "CrossGuard for Mattermost", items "Faster decisions", "No new spillage risk", "One familiar place to work", "Policy stays in the guard", and the stand-in disclosure. The Mattermost logo is gone (brand end cards carry none); no call to action.
+- **Lower thirds** (label CROSSGUARD): Channel linking; Posts · Files · Edits; Reactions cross back; Checked before send; Connection status.
+- **Camera:** zooms are now 1.35 (was up to 2x), anchored bottom (S4 notice) and bottom-right (S5 status).
+- `meta.budget_s: 180`: this demo predates the kit's 2-minute default.

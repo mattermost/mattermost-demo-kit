@@ -1,0 +1,189 @@
+{
+  "_about": "Mattermost demo-video look, taken from the Agents COM demo (Dec 2026), which followed mattermost.com. Sizes are px at 1920x1080. Text uses Special Gothic (Google Fonts, OFL, bundled) tuned with its weight and width axes to stand in for mattermost.com's Trade Gothic Next, which is Adobe Fonts-licensed and can't be bundled or uploaded.",
+  "colors": {
+    "background": "#0D0E1A",
+    "glow": "#1C58D9",
+    "accent": "#FFBC1F",
+    "headline": "#F4F5F7",
+    "text": "#F2F3F5",
+    "body": "#DDDFE4",
+    "muted": "#A8ACB3",
+    "rule": "#464C5C"
+  },
+  "fonts": {
+    "heavy": {
+      "files": [
+        "SpecialGothic-Variable.ttf"
+      ],
+      "axes": {
+        "wght": 650,
+        "wdth": 101
+      },
+      "fallback": [
+        "DejaVuSans-Bold.ttf"
+      ]
+    },
+    "bold": {
+      "files": [
+        "SpecialGothic-Variable.ttf"
+      ],
+      "axes": {
+        "wght": 600,
+        "wdth": 101
+      },
+      "fallback": [
+        "DejaVuSans-Bold.ttf"
+      ]
+    },
+    "regular": {
+      "files": [
+        "SpecialGothic-Variable.ttf"
+      ],
+      "axes": {
+        "wght": 400,
+        "wdth": 101
+      },
+      "fallback": [
+        "DejaVuSans.ttf"
+      ]
+    },
+    "mono": {
+      "files": [
+        "JetBrainsMono-Medium.ttf"
+      ],
+      "fallback": [
+        "DejaVuSansMono.ttf"
+      ]
+    }
+  },
+  "card": {
+    "left": 183,
+    "label": {
+      "font": "mono",
+      "size": 27,
+      "tracking": 5.6,
+      "color": "muted"
+    },
+    "headline": {
+      "font": "heavy",
+      "size": 144,
+      "tracking": -2.0,
+      "color": "headline",
+      "accent_color": "accent"
+    },
+    "subhead": {
+      "font": "regular",
+      "size": 45,
+      "color": "body"
+    },
+    "footer": {
+      "font": "mono",
+      "size": 21,
+      "tracking": 3.5,
+      "color": "muted"
+    },
+    "end_headline": {
+      "font": "heavy",
+      "size": 119,
+      "tracking": -1.6
+    },
+    "item": {
+      "font": "bold",
+      "size": 39,
+      "color": "text"
+    },
+    "item_num": {
+      "font": "mono",
+      "size": 27,
+      "tracking": 1.4,
+      "color": "muted"
+    },
+    "cta": {
+      "font": "heavy",
+      "size": 59,
+      "tracking": -0.7,
+      "color": "accent"
+    },
+    "background_fx": {
+      "glow": true,
+      "contours": true,
+      "grain": true
+    },
+    "section": {
+      "number": {
+        "font": "mono",
+        "size": 27,
+        "tracking": 5.6,
+        "color": "accent"
+      },
+      "headline": {
+        "font": "heavy",
+        "size": 132,
+        "tracking": -1.8,
+        "color": "headline"
+      },
+      "subhead": {
+        "font": "regular",
+        "size": 45,
+        "color": "body"
+      },
+      "bar": {
+        "width": 96,
+        "height": 6
+      }
+    }
+  },
+  "lower_third": {
+    "x": 72,
+    "bottom": 72,
+    "height": 112,
+    "pad_x": 34,
+    "label": {
+      "font": "mono",
+      "size": 17,
+      "tracking": 4,
+      "color": "muted"
+    },
+    "text": {
+      "font": "bold",
+      "size": 42,
+      "color": "headline"
+    },
+    "separator": "  \u00b7  ",
+    "separator_color": "accent",
+    "panel_alpha": 238,
+    "glow_strength": 0.22,
+    "outline_alpha": 34,
+    "accent_bar": 6
+  },
+  "tag": {
+    "font": "mono",
+    "size": 18,
+    "tracking": 3,
+    "color": "text",
+    "margin": 48,
+    "pad_x": 18,
+    "pad_y": 12,
+    "panel_alpha": 225,
+    "accent_bar": 4
+  },
+  "motion": {
+    "fps": 60,
+    "between_segments": "whip",
+    "whip_seconds": 0.3,
+    "card_fade_seconds": 0.6,
+    "super_fade_seconds": 0.35,
+    "_about": "Subtle motion. Text rises and fades in with ease-out, staggered; lower thirds wipe in from the accent bar; card backgrounds drift slowly.",
+    "reveal_seconds": 0.6,
+    "stagger_seconds": 0.12,
+    "rise_px": 14,
+    "lower_third_wipe_seconds": 0.45,
+    "exit_seconds": 0.35,
+    "exit_shift_px": 10,
+    "card_bg_zoom": 0.04,
+    "card_bg_drift_px": 18,
+    "same_screen": "cut",
+    "screen_change": "whip"
+  },
+  "default_label": "MATTERMOST"
+}

@@ -160,3 +160,21 @@ def test_tts_defaults_and_validation(tmp_path):
     assert (cfg["meta"]["voice"], cfg["meta"]["seed"]) == ("aiden", 1234) and cfg["meta"]["style"]
     with pytest.raises(config.ConfigError, match="meta.tts"):
         config.load(write(tmp_path, minimal(meta={"tts": "espeak"})), write=False)
+
+
+def test_budget_defaults_and_override(tmp_path):
+    meta = config.load(write(tmp_path, minimal()), write=False)["meta"]
+    assert (meta["budget_s"], meta["max_s"], meta["label"]) == (120, 300, "MATTERMOST")
+    meta = config.load(write(tmp_path, minimal(meta={"budget_s": 400})), write=False)["meta"]
+    assert meta["max_s"] == 400
+
+
+def test_cards_and_supers(tmp_path):
+    scenes = [{"id": "c", "narration": "Hi.", "actions": [{"card": {"type": "title", "headline": "X"}}]},
+              {"id": "s", "narration": "Hi.", "super": "One · Two", "actions": []}]
+    cfg = config.load(write(tmp_path, minimal(scenes=scenes, meta={"label": "KIT"})), write=False)
+    assert cfg["scenes"][1]["super"] == {"text": "One · Two", "label": "KIT", "start_s": 0.6, "hold_s": 4.5}
+    for bad, message in [({"type": "poster"}, "card needs"), ({"html": "cards/missing.html"}, "not found")]:
+        scenes[0]["actions"] = [{"card": bad}]
+        with pytest.raises(config.ConfigError, match=message):
+            config.load(write(tmp_path, minimal(scenes=scenes)), write=False)

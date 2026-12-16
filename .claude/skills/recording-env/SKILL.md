@@ -47,7 +47,7 @@ change to any of them rebuilds it on the next command.
 
 ## Voice on CPU or GPU
 
-The recorder runs Kokoro on CPU; a 2:30 script renders in about a minute.
+The recorder runs Kokoro on CPU; a 2-minute script renders in about a minute.
 A demo with `meta.tts: qwen3` renders its narration on the host's NVIDIA GPU instead: `bin/demo`
 builds that environment in `.cache/host-voice/qwen3/` on first use (a few GB, needs `uv` or
 `python3 -m venv`), then the recorder does alignment and loudness as usual. macOS is not supported for qwen3 yet. On a

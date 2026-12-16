@@ -25,6 +25,7 @@ gates. The other skills in `.claude/skills/` cover each phase.
 - A demo runs as its own Docker Compose project on its own ports. Never stop, reset or reuse containers that belong to anything else on the machine.
 - Plugin code comes from `sources:` in the demo's `demo.yaml`, fetched into `.cache/src/` by `make fetch`. Read it there; never claim behaviour you have not traced in the code.
 - Never commit or push unless the user asks. Never commit `local.env`, a license, `.cache/` or anything under a demo's `out/`.
+- Every demo uses the house look and budget (about 2 minutes, 5 at most) unless the user asks otherwise. Change the look only in `engine/brand/assets/brand/mattermost.json`.
 - New problem and fix found? Add it to `docs/traps.md`. An action or hook that a second demo needs belongs in `engine/`.
 - Changing the engine: `make test`, then re-run `make rehearse` on `demos/crossguard` (the reference demo) before saying it works.
 
@@ -32,9 +33,9 @@ gates. The other skills in `.claude/skills/` cover each phase.
 
 | Path | What |
 |---|---|
-| `engine/` | The kit: `demo.py` (CLI), `demokit/` (config, stack, voice, edit, env), `director/` (Playwright stage), `Dockerfile` (recorder image) |
+| `engine/` | The kit: `demo.py` (CLI), `demokit/` (config, stack, voice, edit, env), `director/` (Playwright stage), `brand/` (the house look, vendored from the product-demo skill; keep it unchanged), `Dockerfile` (recorder image) |
 | `bin/demo` | Runs kit commands in the recorder container; fetches releases and sources on the host |
-| `docs/` | `script-format.md`, `storytelling.md`, `traps.md`, `review-checklist.md` |
+| `docs/` | `storytelling.md` (story, runtime budget, narration), `look-and-camera.md` (cards, supers, camera, cuts), `script-format.md`, `traps.md`, `review-checklist.md` |
 | `templates/demo/` | Starting point for a new demo (`make new NAME=<name>`) |
 | `demos/<name>/` | One folder per demo: `demo.yaml`, `cards/`, `assets/`, `hooks/`, `services/`, `PLAN.md` |
 | `demos/crossguard/` | Complete reference demo: two servers, a stand-in guard, custom header and actions |

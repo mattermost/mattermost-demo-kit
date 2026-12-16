@@ -17,6 +17,16 @@ description: Rehearse and record a demo kit take (Playwright drives real Matterm
 The director never sleeps a fixed time for something another server or service
 does: it waits on the real DOM or API. Do the same in custom actions.
 
+## Zooms and waits
+
+Camera moves are planned in the script, as `zoom` actions (rules in
+`<kit>/docs/look-and-camera.md`):
+
+- Put the `zoom` right after the action that makes its subject appear (after `wait_ephemeral`, `wait_post`), on the sentence about it, and hold it (`hold_s`) at least 1.5 s or until that sentence ends.
+- `level: element` (default) for one post or notice, `level: region` for a panel or table. The edit caps zoom at 1.4 and anchors to the nearest edge; the render log prints one `focus` line per zoom, with a `WARNING` if the subject does not fit.
+- A scene's lower third covers the bottom left for its first seconds and ends before its first zoom, so do not zoom on the composer in the first two seconds of a scene.
+- The kit cannot cut a wait out of a stage run. Start slow work earlier (`at:` on an earlier word, `lead:`) so the result is on screen when the narration reaches it.
+
 ## When a take fails
 
 - The log names the scene and action; `fail-<window>.png` screenshots are in the take folder.

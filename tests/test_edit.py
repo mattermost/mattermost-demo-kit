@@ -1,3 +1,6 @@
+import numpy as np
+import pytest
+
 from demokit import edit
 
 
@@ -35,13 +38,53 @@ def test_top_during_moves_only_overlapping_cues():
     assert "{\\an8}B" in out and "{\\an8}A" not in out
 
 
-def test_zoom_exprs_identity_without_zooms():
-    assert edit.zoom_exprs([], 0, 2560, 1440) == ("1", "0", "0")
+def zoom(start, hold, x, y, w, h, scene="s1", level=None):
+    return {"scene": scene, "start": start, "hold": hold, "rect": {"x": x, "y": y, "w": w, "h": h}, "level": level}
 
 
-def test_zoom_is_capped():
-    z, _, _ = edit.zoom_exprs([{"start": 1, "hold": 2, "rect": {"x": 100, "y": 100, "w": 10, "h": 10}}], 0, 2560, 1440)
-    assert "*1.0000" in z  # a tiny target still zooms at most 2x
+def test_camera_starts_wide_and_caps_zoom_at_1_4():
+    keys = edit.camera_keys([zoom(5, 2, 1200, 700, 10, 10)], 0, [], 2560, 1440)
+    assert keys[0]["zoom"] == 1.0
+    assert max(k["zoom"] for k in keys) <= 1.4
+    left, top, w = edit.rs.camera_at(keys, 5 + edit.ZOOM_RAMP + 1, 2560, 1440)
+    assert w < 2560 and left < 1200 < left + w
+
+
+def test_camera_pans_straight_across_between_close_zooms():
+    keys = edit.camera_keys([zoom(5, 2, 100, 1300, 300, 100), zoom(8.5, 2, 2200, 1300, 300, 100)], 0, [], 2560, 1440)
+    gap = [k for k in keys if 5 + edit.ZOOM_RAMP + 2 < k["t"] < 8.5 + edit.ZOOM_RAMP]
+    assert all(k["zoom"] > 1 for k in gap)
+
+
+def test_camera_returns_wide_between_distant_zooms():
+    keys = edit.camera_keys([zoom(5, 2, 100, 1300, 300, 100), zoom(20, 2, 2200, 1300, 300, 100)], 0, [], 2560, 1440)
+    wide = [k["t"] for k in keys if k["zoom"] == 1.0 and k["t"] > 5]
+    assert wide == pytest.approx([5 + 2 * edit.ZOOM_RAMP + 2, 20, 20 + 2 * edit.ZOOM_RAMP + 2])
+
+
+def test_lower_third_ends_before_the_first_zoom():
+    sup = {"start_s": 0.6, "hold_s": 4.5}
+    assert edit.lower_third_times(10, 40, sup, []) == (10.6, 15.1)
+    assert edit.lower_third_times(10, 40, sup, [13.0])[1] == 12.9
+    assert edit.lower_third_times(10, 40, sup, [11.0])[1] == 10.6 + edit.SUPER_MIN
+
+
+def test_super_draws_only_inside_its_region():
+    B = edit.brand()
+    sup = edit.Super({"type": "lower_third", "label": "KIT", "text": "One · Two", "start": 0, "end": 5}, B, 1280, 720)
+    frame = np.zeros((720, 1280, 3), np.uint8)
+    sup.draw(frame, 2.0)
+    ys, xs = np.nonzero(frame.any(axis=2))
+    assert len(ys) and ys.min() >= sup.y0 and xs.max() < sup.x1
+    assert ys.max() > 720 / 2
+
+
+def test_card_warnings_flag_lines_too_wide():
+    assert edit.card_warnings({"type": "title", "headline": ["Short.", "Also short."]}) == []
+    warn = edit.card_warnings({"type": "title", "headline": ["A headline that is much too long to fit on one card line"]})
+    assert warn and "too wide" in warn[0]
+    assert edit.card_warnings({"type": "end", "headline": "Kit", "items": ["A list item that will never fit a column"]})
+    assert edit.card_warnings({"html": "cards/x.html"}) == []
 
 
 def test_plan_segments_splits_stage_runs_around_cards():

@@ -11,6 +11,7 @@ import yaml
 
 KIT = Path(__file__).resolve().parents[2]
 CACHE = KIT / ".cache"
+CARD_TYPES = ("title", "section", "end")
 DEFAULT_IMAGE = "mattermost/mattermost-enterprise-edition:latest"
 VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 THEMES = {
@@ -133,6 +134,9 @@ def load(demo: Path, write=True) -> dict:
     meta.setdefault("style", "Speak as a calm, confident product-video narrator: warm, clear and measured, "
                              "with natural emphasis.")
     meta.setdefault("narration_tail_s", 0.6)
+    meta.setdefault("budget_s", 120)
+    meta.setdefault("max_s", max(300, meta["budget_s"]))
+    meta.setdefault("label", "MATTERMOST")
 
     stack = cfg.setdefault("stack", {})
     stack.setdefault("project", meta["slug"])
@@ -216,6 +220,23 @@ def load(demo: Path, write=True) -> dict:
         scene.setdefault("narration", "")
         scene.setdefault("actions", [])
         scene["card"] = next((a["card"] for a in scene["actions"] if "card" in a), None)
+        card = scene["card"]
+        if card is not None:
+            if not isinstance(card, dict) or not (card.get("html") or card.get("type") in CARD_TYPES):
+                raise ConfigError(f"scene {scene['id']}: card needs `type: {'|'.join(CARD_TYPES)}` or `html: <file>`")
+            if card.get("html") and not (demo / card["html"]).is_file():
+                raise ConfigError(f"scene {scene['id']}: card file {card['html']} not found")
+        sup = scene.get("super")
+        if sup is not None:
+            if card is not None:
+                raise ConfigError(f"scene {scene['id']}: a card scene has no lower third")
+            sup = {"text": sup} if isinstance(sup, str) else dict(sup)
+            if not sup.get("text"):
+                raise ConfigError(f"scene {scene['id']}: super needs text")
+            sup.setdefault("label", meta["label"])
+            sup.setdefault("start_s", 0.6)
+            sup.setdefault("hold_s", 4.5)
+            scene["super"] = sup
 
     cfg["mounts"] = outside_paths(cfg)
     if write:
@@ -296,4 +317,4 @@ def layout(stage: dict, servers: dict, demo: Path) -> dict:
         w.update(x=x, y=header["height"], w=w["width"], h=height - header["height"])
         x += w["width"]
     return {"screen": {"width": width, "height": height}, "display": stage.get("display", ":99"),
-            "header": header, "windows": windows, "actions_hook": stage.get("actions_hook")}
+            "header": header, "windows": windows, "actions_hook": stage.get("actions_hook"), "tag": stage.get("tag")}

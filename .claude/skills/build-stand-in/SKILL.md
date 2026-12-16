@@ -6,7 +6,7 @@ description: Build a small stand-in service for a demo (an emulated external sys
 # Build a stand-in
 
 A stand-in does exactly what the story needs and no more. It is never the
-point of the demo: narrate it by outcome only and disclose it on the outcome card.
+point of the demo: narrate it by outcome only and disclose it on the end card.
 
 **Kit location:** three levels above this skill's folder (`<kit>/.claude/skills/<skill>`). The worked example is
 `<kit>/demos/crossguard/services/cds/` (an XSD-validating guard with an

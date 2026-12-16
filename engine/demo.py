@@ -11,8 +11,9 @@
   demo.py --demo DIR voice [SCENE...]  narration
   demo.py --demo DIR audition [--voices a,b] [--scene ID]
   demo.py --demo DIR verify|rehearse|record [--scenes a,b] [--keep] [--no-reset]
-  demo.py --demo DIR render [TAKE]     assemble out/final from a recorded take
+  demo.py --demo DIR render [TAKE] [--draft]   assemble out/final from a recorded take (--draft: 720p/30 only)
   demo.py --demo DIR still SECONDS...  frames from the captioned cut into out/stills/ (for review)
+  demo.py --demo DIR sheet [SECONDS...]   one contact sheet of the cut (default: every join and segment middle)
 """
 import argparse
 import json
@@ -28,6 +29,7 @@ from demokit import env  # noqa: E402
 
 KIT = Path(__file__).resolve().parent.parent
 DIRECTOR = KIT / "engine" / "director"
+WPS = 2.4  # narration words per second, for runtime estimates
 
 
 def require_voice(cfg):
@@ -64,7 +66,22 @@ def print_layout(cfg):
         print(f"  server {name:8} {s['url']}  theme {s['theme'] if isinstance(s['theme'], str) else 'custom'}")
     cards = sum(1 for s in cfg["scenes"] if s["card"])
     words = sum(len(s["narration"].split()) for s in cfg["scenes"])
-    print(f"  {len(cfg['scenes'])} scenes ({cards} cards), {words} narration words (about {words / 140:.1f} min at 140 wpm)")
+    print(f"  {len(cfg['scenes'])} scenes ({cards} cards), {words} narration words")
+    budget, limit = cfg["meta"]["budget_s"], cfg["meta"]["max_s"]
+    total = 0.0
+    for s in cfg["scenes"]:
+        n = len(s["narration"].split())
+        secs = n / WPS + (1.9 if s["card"] else 1.0)
+        total += secs
+        own = f" / budget {s['budget_s']}s" + ("  OVER" if secs > s["budget_s"] * 1.1 else "") if s.get("budget_s") else ""
+        print(f"    {s['id']:6} {'card' if s['card'] else 'stage':5} {n:4} words  ~{secs:5.1f}s{own}")
+    from demokit import edit
+    for s in cfg["scenes"]:
+        for warning in edit.card_warnings(s["card"]):
+            print(f"  WARNING {s['id']}: {warning}")
+    verdict = "OVER THE MAXIMUM" if total > limit else "over budget: cut words or scenes" if total > budget * 1.1 else "within budget"
+    print(f"  estimated runtime ~{total:.0f}s ({int(total // 60)}:{total % 60:04.1f}) against a {budget}s budget "
+          f"({limit}s maximum): {verdict}")
 
 
 def new_demo(name):
@@ -114,6 +131,7 @@ def main():
     ap.add_argument("--no-reset", action="store_true")
     ap.add_argument("--voices", default="am_michael,af_heart,bf_emma,bm_george")
     ap.add_argument("--scene")
+    ap.add_argument("--draft", action="store_true")
     args = ap.parse_args()
 
     if args.command == "setup-host":
@@ -187,7 +205,15 @@ def main():
     elif cmd == "render":
         require_voice(cfg)
         from demokit import edit
-        edit.assemble(cfg, args.rest[0] if args.rest else None)
+        edit.assemble(cfg, args.rest[0] if args.rest else None, draft=args.draft)
+    elif cmd == "sheet":
+        out = Path(cfg["paths"]["out"])
+        video = out / "final" / f"{cfg['meta']['slug']}-1080p.mp4"
+        if not video.exists():
+            sys.exit("no cut yet: run `make render` first")
+        cmd_args = ["--at", ",".join(args.rest)] if args.rest else ["--timeline", str(out / "build" / "sheet-timeline.json")]
+        subprocess.run([sys.executable, str(KIT / "engine" / "brand" / "scripts" / "contact_sheet.py"), str(video),
+                        *cmd_args, "--out", str(out / "stills" / "sheet.png")], check=True)
     else:
         sys.exit(f"unknown command {cmd}\n\n{__doc__}")
 

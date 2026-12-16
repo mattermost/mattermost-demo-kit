@@ -296,7 +296,7 @@ const markers = {
     record: RECORD, screen: SCREEN, sync: 0,
     windows: cfg.stage.windows.map(({name, x, y, w, h, scale}) => ({name, x, y, w, h, scale})),
     scenes: [] as Array<{id: string; title: string; kind: 'stage' | 'card'; start: number; end: number; narration: number}>,
-    zooms: [] as Array<{scene: string; start: number; hold: number; rect: Rect}>,
+    zooms: [] as Array<{scene: string; start: number; hold: number; rect: Rect; level?: string}>,
     actions: [] as Array<{scene: string; t: number; action: string}>,
 };
 async function stageRect(win: string, target: Locator): Promise<Rect> {
@@ -508,7 +508,7 @@ async function run(scene: Scene, a: Action) {
     }
     case 'zoom': {
         const rect = await stageRect(win, zoomTarget(win, p.on));
-        markers.zooms.push({scene: scene.id, start: at(), hold: p.hold_s, rect});
+        markers.zooms.push({scene: scene.id, start: at(), hold: p.hold_s, rect, level: p.level});
         await sleep((PACED ? p.hold_s : 0.2) * 1000);
         return;
     }

@@ -31,6 +31,9 @@ meta:
   seed: 1234                # qwen3: same seed + same text = identical audio
   style: "Speak as a calm, confident product-video narrator ..."   # qwen3: delivery instruction
   narration_tail_s: 0.6     # silence after a stage scene's narration
+  label: HARBOR OPS         # lower-third label (the product area); default MATTERMOST
+  budget_s: 120             # target runtime (default 120); make config and make render report against it
+  max_s: 300                # hard maximum (default 300, or budget_s if larger)
   thumbnail: {scene: s3, offset_s: 6}   # default: middle of the first stage run
 ```
 
@@ -123,6 +126,7 @@ stage:
   screen: [2560, 1440]       # the capture; the edit exports 1440p and 1080p
   scale: 0.85                # default zoom for Mattermost windows (fits a full layout)
   header: {height: 100}      # or {height: 100, html: stage/header.html} for a custom header
+  tag: "Fictional example"   # optional: a tag, top right, over every stage run
   windows:                   # left to right; widths must add up to the screen width
     - {name: main, server: main, user: rkim, path: /harbor/channels/ops,
        label: {title: "Harbor Ops", subtitle: "Rosa Kim, harbor master", badge: "INTERNAL", color: "#1c58d9"}}
@@ -146,14 +150,45 @@ scenes:
     narration: >-
       Every scene needs narration.
     actions:
-      - card: {html: cards/s0-title.html}      # a card scene has only this action
+      - card:                                   # a card scene has only this action
+          type: title
+          label: A Harbor Ops story
+          headline: ["Fog on the water.", "Pilots on the move."]   # second line in yellow
+          subhead: "One plain line."
+          footer: "A fictional scenario, recorded on a test server."
   - id: s1
     title: Fog
+    super: "Weather alerts · Slash commands"   # lower third: the features this scene shows
+    budget_s: 20                                # optional; make config reports against it
     narration: >-
       ...
     actions:
       - type: {window: main, text: "/weather north", submit: true, at: "checks", lead: 0.5}
 ```
+
+### Cards
+
+The edit draws cards in the house look (`docs/look-and-camera.md`). Card
+headlines and list items do not wrap; `make config` warns when one will not fit.
+
+| `type` | Fields |
+|---|---|
+| `title` | `label`, `headline` (one or two lines; the last of two is yellow), `subhead`, `footer` |
+| `section` | `label` (default "Part"), `number`, `headline`, `subhead` |
+| `end` | `label`, `headline`, `accent_words` (last N words yellow, default 1), `items` (numbered), `columns` (default 3), `availability`, `cta` |
+
+`card: {html: cards/x.html}` lays a page styled with `cards/base.css` over the
+brand background instead; keep the page transparent. Optional on any card:
+`seed` (the background's pattern), and on HTML cards `background: title|section|end`.
+
+A card lasts its narration plus about 1.9 s.
+
+### Lower thirds
+
+`super: "<text>"` on a stage scene, or `super: {text, label, start_s, hold_s}`.
+Write features as `"Skills · Boards MCP"`; the dots turn yellow. It shows from
+`start_s` (0.6 s) into the scene for `hold_s` (4.5 s), and always ends before
+the scene's first zoom.
 
 Any action can take `at: "<phrase>"` (start when the narrator reaches that
 phrase, from `out/voice/words.json`) and `lead: <seconds>` (start that much
@@ -167,7 +202,7 @@ Posts go to the action's window's channel. API actions can use
 
 | Action | Parameters | Does |
 |---|---|---|
-| `card` | `html` | Marks a card scene (rendered by the edit, not filmed) |
+| `card` | `type` and its fields, or `html` | Marks a card scene (drawn by the edit, not filmed) |
 | `reveal` | (any) | No-op marker for the first stage beat |
 | `pause` | seconds | Waits (0.3 s at most when rehearsing) |
 | `type` | `window, text, submit?, ref?, into?` | Clicks the message box (or `into` selector), types like a person, optionally sends; `ref` names the sent post |
@@ -183,7 +218,7 @@ Posts go to the action's window's channel. API actions can use
 | `wait_ephemeral` | `window, contains` | Waits for an only-you post; remembers it for `zoom on: ephemeral` |
 | `wait_text` | `window, contains?, selector?, timeout_s?` | Waits for any UI text (modals, sidebars, plugin views) |
 | `assert_absent` | `window, contains` | Fails if a post containing the text is present |
-| `zoom` | `window, on, hold_s` | Marks a punch-in for the edit. `on`: `ephemeral`, `post:<ref>`, `selector:<css>`, `text:<string>` |
+| `zoom` | `window, on, hold_s, level?` | Marks a camera push for the edit. `on`: `ephemeral`, `post:<ref>`, `selector:<css>`, `text:<string>`; `level`: `element` (1.35, default) or `region` (1.2) |
 
 ### hooks/actions.ts
 
@@ -215,6 +250,9 @@ engine instead.
 | `out/voice/auditions/<voice>.wav` | `make audition` |
 | `out/verify/*.png` | `make verify` |
 | `out/takes/<stamp>/capture.mp4`, `markers.json` | `make record` (`-rehearse` takes have no capture) |
-| `out/final/<slug>-1440p.mp4`, `-1080p.mp4`, `-1080p-captions.mp4`, `.srt`, `-thumbnail.png` | `make render` |
+| `out/final/<slug>-1440p.mp4` (60 fps master), `-1080p.mp4`, `-1080p-captions.mp4`, `.srt`, `-thumbnail.png` | `make render` |
+| `out/final/<slug>-draft.mp4`, `-draft.srt` (720p, 30 fps, about 40 s to make) | `make render DRAFT=1` |
+| `out/build/timeline.json` (scene starts, zooms, supers, segments in the cut) | `make render` |
 | `out/stills/<seconds>.png` | `make still T="..."` |
+| `out/stills/sheet.png` (every join and segment middle, or `T="..."`) | `make sheet` |
 | `<kit>/.cache/src/`, `<kit>/.cache/plugins/` | `make fetch` (shared by all demos) |

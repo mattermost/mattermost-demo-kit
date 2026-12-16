@@ -1,35 +1,30 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
 <style>
-  body { padding: 150px 200px 0; box-sizing: border-box; }
-  .kicker { color: #6f87ad; margin-bottom: 26px; }
-  h1 { font-size: 92px; margin: 0 0 22px; font-weight: 800; }
-  p.lede { font-size: 40px; line-height: 1.45; color: #b9c6da; margin: 0 0 80px; max-width: 1900px; }
-  .stage { display: grid; grid-template-columns: 1fr 520px 1fr; gap: 0; height: 640px; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .col { padding: 44px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; }
-  .low { background: #ffffff; color: #1e325c; }
-  .guard { background: #0f1720; border-left: 1px solid #22324a; border-right: 1px solid #22324a; align-items: center; }
-  .high { background: #191b1f; color: #e3e4e8; }
-  .title { font-size: 44px; font-weight: 800; }
-  .desc { font-size: 30px; line-height: 1.4; opacity: .8; }
-  .gtitle { font-size: 30px; letter-spacing: .2em; font-weight: 800; color: #d0d6e0; margin-bottom: 18px; }
-  .chip { width: 100%; box-sizing: border-box; border-left: 10px solid; border-radius: 10px; background: #172233; padding: 20px 24px; }
-  .chip b { font-size: 40px; letter-spacing: .04em; }
-  .chip span { display: block; font-size: 26px; color: #9fb0c8; margin-top: 4px; }
+  body { padding-top: 300px; }
+  .headline { font-size: 132px; margin: 34px 0 100px; }
+  .stage { display: grid; grid-template-columns: 1fr 560px 1fr; gap: 36px; }
+  .panel { padding: 46px 52px; display: flex; flex-direction: column; gap: 20px; }
+  .mark { align-self: flex-start; font-family: "JetBrains Mono", monospace; font-size: 26px; letter-spacing: 4px; padding: 10px 18px; color: #fff; }
+  .green { background: #007a33; } .red { background: #c8102e; }
+  .title { font-size: 64px; }
+  .desc { font-size: 40px; line-height: 1.35; }
+  .chip { display: flex; align-items: baseline; gap: 24px; padding: 16px 22px; border-left: 8px solid; background: rgba(255, 255, 255, .04); }
+  .chip b { font-family: "JetBrains Mono", monospace; font-size: 34px; letter-spacing: 4px; font-weight: 500; }
+  .chip span { font-size: 34px; color: #DDDFE4; }
   .pass { border-color: #38a169; } .pass b { color: #38a169; }
   .held { border-color: #d69e2e; } .held b { color: #d69e2e; }
   .blocked { border-color: #e53e3e; } .blocked b { color: #e53e3e; }
 </style>
-<body class="dark">
-  <div class="kicker">CrossGuard for Mattermost</div>
-  <h1>One conversation, two networks, one guard.</h1>
-  <p class="lede">CrossGuard relays chat between Mattermost servers on separate networks, through the cross-domain guard that controls what crosses.</p>
+<body>
+  <div class="label">CrossGuard for Mattermost</div>
+  <h1 class="headline">Two networks, <span class="accent">one guard.</span></h1>
   <div class="stage">
-    <div class="col low"><div class="mark green">UNCLASSIFIED // DEMO</div><div class="title">Low side</div><div class="desc">Coalition partners and field teams, in their own Mattermost.</div></div>
-    <div class="col guard"><div class="gtitle">THE GUARD</div>
+    <div class="panel"><div class="mark green">UNCLASSIFIED // DEMO</div><div class="title bold">Low side</div><div class="desc muted">Coalition partners and field teams, in their own Mattermost.</div></div>
+    <div class="panel"><div class="label">The guard</div>
       <div class="chip pass"><b>PASS</b><span>Released</span></div>
       <div class="chip held"><b>HELD</b><span>Not releasable</span></div>
-      <div class="chip blocked"><b>BLOCKED</b><span>Fails the guard's policy</span></div>
+      <div class="chip blocked"><b>BLOCKED</b><span>Fails policy</span></div>
     </div>
-    <div class="col high"><div class="mark red">SECRET // DEMO</div><div class="title">High side</div><div class="desc">The task force's operations center, in theirs.</div></div>
+    <div class="panel"><div class="mark red">SECRET // DEMO</div><div class="title bold">High side</div><div class="desc muted">The task force's operations center, in theirs.</div></div>
   </div>
 </body>

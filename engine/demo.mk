@@ -3,7 +3,7 @@ KIT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 DEMO := $(CURDIR)
 RUN  := $(KIT)/bin/demo --demo $(DEMO)
 
-.PHONY: help config doctor fetch up down reset voice audition verify rehearse record render still all
+.PHONY: help config doctor fetch up down reset voice audition verify rehearse record render still sheet all
 
 ## help: show the targets
 help:
@@ -53,13 +53,17 @@ rehearse:
 record:
 	$(RUN) record
 
-## render: assemble out/final/ from the newest recorded take (TAKE=out/takes/<stamp>)
+## render: assemble out/final/ from the newest recorded take (TAKE=out/takes/<stamp>; DRAFT=1 for a quick 720p/30 cut)
 render:
-	$(RUN) render $(TAKE)
+	$(RUN) render $(TAKE) $(if $(DRAFT),--draft)
 
 ## still: frames of the captioned cut for review (make still T="12 95.5") into out/stills/
 still:
 	$(RUN) still $(T)
+
+## sheet: one contact sheet of the cut in out/stills/sheet.png (every join and segment middle; T="..." for chosen times)
+sheet:
+	$(RUN) sheet $(T)
 
 ## all: voice, record, render
 all: voice record render

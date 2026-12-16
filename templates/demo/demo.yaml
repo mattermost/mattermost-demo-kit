@@ -12,6 +12,8 @@ meta:
   voice: am_michael
   speed: 1.0
   narration_tail_s: 0.6
+  label: __DEMO__          # lower-third label (the product area), shown in mono capitals
+  budget_s: 120            # target runtime; about 2 minutes unless the user asks otherwise (max_s: 300)
 
 stack:
   image: mattermost/mattermost-enterprise-edition:latest   # pin a version the plugin supports
@@ -58,7 +60,12 @@ scenes:
     narration: >-
       The problem, in the audience's words, in two or three sentences.
     actions:
-      - card: {html: cards/s0-title.html}
+      - card:
+          type: title
+          label: A __DEMO__ story
+          headline: ["Short first line,", "accent second line."]   # each line must fit; make config warns
+          subhead: "One plain line that sets the scene."
+          footer: "A fictional scenario, recorded on a test server."
 
   - id: s0b
     title: Intro
@@ -70,6 +77,7 @@ scenes:
 
   - id: s1
     title: Setting
+    super: "Feature one · Feature two"   # lower third: the features this scene shows
     narration: >-
       Who, where and when. Then the first outcome, as it happens.
     actions:
@@ -82,4 +90,11 @@ scenes:
     narration: >-
       Three short outcome lines. Product name, for Mattermost.
     actions:
-      - card: {html: cards/s9-outcomes.html}
+      - card:
+          type: end
+          label: What you saw
+          headline: __DEMO__ for Mattermost
+          accent_words: 1
+          items: [Outcome one, Outcome two, Outcome three]
+          availability: "Where and how to get it, or the stand-in disclosure."
+          cta: "One short call to action."

@@ -53,7 +53,12 @@ def doctor(cfg=None) -> bool:
     for family in ("Noto Sans", "Noto Sans CJK", "Noto Color Emoji"):
         check(f"font {family}", family in fonts, fix=fix_tools)
 
-    for mod in ("kokoro", "soundfile", "yaml", "torch"):
+    fonts_dir = KIT / "engine" / "brand" / "assets" / "fonts"
+    check("brand fonts (Special Gothic, JetBrains Mono)",
+          all((fonts_dir / f).is_file() for f in ("SpecialGothic-Variable.ttf", "JetBrainsMono-Medium.ttf")),
+          fix="restore engine/brand/assets/fonts from git")
+
+    for mod in ("kokoro", "soundfile", "yaml", "torch", "cv2", "PIL"):
         check(f"python module {mod}", importlib.util.find_spec(mod) is not None, fix=fix_tools)
     code, _ = run("node", "-e", "require.resolve('playwright')", cwd=KIT / "engine" / "director")
     check("director packages (playwright, tsx)", code == 0, fix=fix_tools)

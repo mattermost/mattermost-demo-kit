@@ -32,7 +32,8 @@ machine, runs Claude Code and describes a demo.** So:
 | Stack | `engine/demokit/stack.py` | Generates compose for N servers, plus the demo's own services; admin-first users, cast, teams, channels, license, plugins, config, preferences, roles, setup hook, post clearing, back-dated backstory. |
 | Voice | `engine/demokit/voice.py` | Kokoro on GPU or CPU, auditions, base and per-demo lexicon, word timings; recording refuses stale narration. |
 | Director | `engine/director/` | Generic stage from config; built-in actions (adds `click`, `press`, `goto`, `wait_text` and zooms on posts, selectors or text); hook interface (`actions`, `preflight`, `verify`, `teardown`); `--verify` mode; default header generator. |
-| Edit | `engine/demokit/edit.py` | Cards and stage runs in script order (cards may sit between stage scenes), sync flash, zooms, captions, exports, thumbnail. |
+| Edit | `engine/demokit/edit.py` | Cards and stage runs in script order (cards may sit between stage scenes), sync flash, camera, supers, whips, captions, exports, thumbnail, draft cut. |
+| House look | `engine/brand/` | Brand file, fonts and drawing code vendored unchanged from the `product-demo` skill (2026-12-15), so kit videos match other Mattermost product demos. |
 | Environment | `engine/demokit/env.py` | `doctor` (packages, ffmpeg filters, fonts, GPU, toolchains, ports, license, bundles) and `setup`. |
 | Skills | `.claude/skills/*/SKILL.md` | make-demo, research-plugin, write-demo-script, recording-env, demo-env, build-stand-in, narration, film-demo, edit-demo. Project skills: they load when Claude Code runs in the kit repo, with no install step. |
 | Knowledge | `docs/` | script-format, storytelling, traps (about 35 entries), review-checklist. |
@@ -48,6 +49,7 @@ machine, runs Claude Code and describes a demo.** So:
 | C | Skills and references | Done |
 | D | Second plugin, single server, end to end with the user through G1 to G3 | **Open: choose the plugin** |
 | E | README, tidy-up | Done. The old `crossguard-demo/` folder was deleted on 2026-12-15. |
+| F | Adopt the `product-demo` skill's standard | Done 2026-12-15: its brand look (cards, lower thirds, tags, whips, 60 fps, focus framing capped at 1.4), runtime budget (about 2 minutes, 5 at most, overridable per demo) and writing, camera, cut and QA rules. Not adopted: its per-segment Playwright clips, the Teams frame and the `am_liam` default voice (the kit keeps `am_michael`). CrossGuard re-rendered in the new look. |
 
 ## Port acceptance (phase B)
 

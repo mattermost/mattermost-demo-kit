@@ -17,6 +17,8 @@ meta:
   voice: am_michael        # or tts: qwen3, voice: aiden (Linux + NVIDIA GPU; see the narration skill)
   speed: 1.0
   narration_tail_s: 0.6
+  label: CROSSGUARD        # lower-third label
+  budget_s: 180            # approved at 2:51, before the kit's 2-minute default budget
   thumbnail: {scene: s4, offset_s: 9}
 
 stack:
@@ -89,7 +91,12 @@ scenes:
       the full picture work on different networks. Every hour a report spends
       crossing that gap is an hour of decisions made blind.
     actions:
-      - card: {html: cards/s0-title.html}
+      - card:
+          type: title
+          label: A CrossGuard story
+          headline: ["Ground truth here.", "The full picture there."]
+          subhead: "Typhoon Kestrel, Port Arlen. Two networks, one response."
+          footer: "A fictional scenario. All names and markings are notional."
 
   - id: s0b
     title: "Meet CrossGuard"
@@ -104,6 +111,7 @@ scenes:
 
   - id: s1
     title: "Two networks"
+    super: Channel linking
     narration: >-
       Port Arlen, day two after Typhoon Kestrel. Coalition partners coordinate
       on an unclassified network. The Joint Task Force runs operations on a
@@ -118,6 +126,7 @@ scenes:
 
   - id: s2
     title: "Ground truth flows up"
+    super: "Posts · Files · Edits"
     narration: >-
       Sam reports a washed-out bridge. Seconds later it's on the watch floor:
       same author, same timestamp. No email chain, no USB stick, no one
@@ -139,6 +148,7 @@ scenes:
 
   - id: s3
     title: "Acknowledged, not exposed"
+    super: Reactions cross back
     narration: >-
       On the high side, analysts discuss what they know, and it stays there.
       The guard won't release their words. But the field still needs to know
@@ -159,6 +169,7 @@ scenes:
 
   - id: s4
     title: "Content the guard can't inspect"
+    super: Checked before send
     narration: >-
       Sam forwards an update straight from a donor's shipping agent, in
       Chinese. The guard's accredited policy only admits text it can inspect,
@@ -182,6 +193,7 @@ scenes:
 
   - id: s5
     title: "Administrator view"
+    super: Connection status
     narration: >-
       Administrators can see at a glance which channels are linked, and over
       which connections. CrossGuard speaks your guard's schema, works over the
@@ -198,4 +210,11 @@ scenes:
       Faster decisions. No new spillage risk. One familiar place to work.
       CrossGuard, for Mattermost.
     actions:
-      - card: {html: cards/s6-outcomes.html}
+      - card:
+          type: end
+          label: What you saw
+          headline: CrossGuard for Mattermost
+          accent_words: 1
+          columns: 2
+          items: [Faster decisions, No new spillage risk, One familiar place to work, Policy stays in the guard]
+          availability: "The guard shown is a stand-in for your accredited cross-domain solution. The scenario is fictional."

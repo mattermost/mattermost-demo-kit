@@ -1,7 +1,21 @@
-html, body { margin: 0; width: 2560px; height: 1440px; overflow: hidden; }
-body { font-family: "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif; -webkit-font-smoothing: antialiased; }
-.dark { background: radial-gradient(1400px 900px at 50% 40%, #13213a 0%, #0b1220 70%); color: #e8edf5; }
-.light { background: #f6f8fb; color: #1e325c; }
-.kicker { font-size: 34px; letter-spacing: .28em; font-weight: 700; text-transform: uppercase; }
-.mark { display: inline-block; font-size: 26px; font-weight: 800; letter-spacing: .14em; padding: 12px 22px; border-radius: 6px; color: #fff; }
-.green { background: #007a33; } .red { background: #c8102e; }
+/* House look for custom HTML cards (values from engine/brand/assets/brand/mattermost.json, scaled to 2560x1440).
+   The edit screenshots the page on a transparent background and lays it over the brand's moving card
+   background, so never give the page a background. Prefer a `type:` card in demo.yaml; use HTML only
+   for a diagram the brand cards cannot draw. */
+@font-face { font-family: "Special Gothic"; src: url("../../../engine/brand/assets/fonts/SpecialGothic-Variable.ttf"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../engine/brand/assets/fonts/JetBrainsMono-Medium.ttf"); }
+
+html, body { margin: 0; width: 2560px; height: 1440px; overflow: hidden; background: transparent; }
+body { box-sizing: border-box; padding: 0 244px; color: #F4F5F7; -webkit-font-smoothing: antialiased;
+       font-family: "Special Gothic", "Noto Sans", sans-serif; font-variation-settings: "wght" 400, "wdth" 101; }
+
+.label { font-family: "JetBrains Mono", monospace; font-size: 36px; letter-spacing: 7.5px; text-transform: uppercase; color: #A8ACB3; }
+.headline { margin: 0; font-size: 150px; line-height: 1.02; letter-spacing: -2.4px; color: #F4F5F7;
+            font-weight: normal; font-variation-settings: "wght" 650, "wdth" 101; }
+.accent { color: #FFBC1F; }
+.subhead { font-size: 60px; line-height: 1.3; color: #DDDFE4; }
+.bold { font-variation-settings: "wght" 600, "wdth" 101; }
+.muted { color: #A8ACB3; }
+.rule { height: 2px; background: #464C5C; }
+.footer { font-family: "JetBrains Mono", monospace; font-size: 28px; letter-spacing: 4.7px; text-transform: uppercase; color: #A8ACB3; }
+.panel { background: rgba(13, 14, 26, .78); border: 1px solid rgba(255, 255, 255, .13); border-left: 8px solid #FFBC1F; }

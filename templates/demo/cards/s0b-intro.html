@@ -1,22 +1,19 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
-<!-- Intro: what the plugin is in one sentence, and how to read the screen (one column per stage window). -->
+<!-- Intro: how to read the screen, one panel per stage window. An HTML card, because the brand cards
+     have no diagram; it is laid over the brand background, so keep the page transparent. -->
 <style>
-  body { padding: 150px 200px 0; box-sizing: border-box; }
-  .kicker { color: #6f87ad; margin-bottom: 26px; }
-  h1 { font-size: 92px; margin: 0 0 22px; font-weight: 800; }
-  p.lede { font-size: 40px; line-height: 1.45; color: #b9c6da; margin: 0 0 80px; max-width: 1900px; }
-  .stage { display: grid; grid-template-columns: 1fr 1fr; height: 560px; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .col { padding: 44px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; background: #ffffff; color: #1e325c; }
-  .col + .col { border-left: 2px solid #d5dcea; }
-  .title { font-size: 44px; font-weight: 800; }
-  .desc { font-size: 30px; line-height: 1.4; opacity: .8; }
+  body { padding-top: 330px; }
+  .headline { font-size: 132px; margin: 34px 0 110px; }
+  .windows { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .panel { padding: 48px 56px; }
+  .title { font-size: 64px; margin: 22px 0 18px; }
+  .desc { font-size: 42px; line-height: 1.35; }
 </style>
-<body class="dark">
-  <div class="kicker">__DEMO__ for Mattermost</div>
-  <h1>One-line promise of the plugin.</h1>
-  <p class="lede">What the plugin is, in one sentence a buyer would repeat.</p>
-  <div class="stage">
-    <div class="col"><div class="title">Left window</div><div class="desc">Who this is, and what they are doing.</div></div>
-    <div class="col"><div class="title">Right window</div><div class="desc">Who this is, and what they are doing.</div></div>
+<body>
+  <div class="label">__DEMO__ for Mattermost</div>
+  <h1 class="headline">Two people, <span class="accent">one channel.</span></h1>
+  <div class="windows">
+    <div class="panel"><div class="label">Left window</div><div class="title bold">Who this is</div><div class="desc muted">What they are doing.</div></div>
+    <div class="panel"><div class="label">Right window</div><div class="title bold">Who this is</div><div class="desc muted">What they are doing.</div></div>
   </div>
 </body>
