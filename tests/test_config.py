@@ -187,6 +187,39 @@ def test_external_stack_rejects_setup_it_would_ignore(tmp_path, monkeypatch, mut
         config.load(write(tmp_path, doc), write=False)
 
 
+def test_external_server_at_its_own_url(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSWORD", "one-off")
+    doc = external()
+    doc["stack"]["servers"]["preview"]["url"] = "https://quiet-fox.trycloudflare.com/"
+    cfg = config.load(write(tmp_path, doc), write=False)
+    s = cfg["stack"]["servers"]["preview"]
+    assert s["url"] == s["api"] == "https://quiet-fox.trycloudflare.com"
+    assert s["host"] == "quiet-fox.trycloudflare.com" and s["remote"] is True
+    assert cfg["stage"]["windows"][0]["url"] == "https://quiet-fox.trycloudflare.com/soc/channels/alerts"
+
+
+def test_empty_server_url_films_the_port(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_PASSWORD", "one-off")
+    monkeypatch.delenv("DEMO_SITE_URL", raising=False)
+    doc = external()
+    doc["stack"]["servers"]["preview"]["url"] = "${DEMO_SITE_URL:-}"
+    s = config.load(write(tmp_path, doc), write=False)["stack"]["servers"]["preview"]
+    assert s["url"] == "http://preview.test:8066" and s["remote"] is False
+
+
+@pytest.mark.parametrize("external_stack, url, message", [
+    (False, "https://x.example.com", "needs stack.external"),
+    (True, "https://x.example.com/team", "must be http"),
+    (True, "x.example.com", "must be http"),
+])
+def test_server_url_validation(tmp_path, monkeypatch, external_stack, url, message):
+    monkeypatch.setenv("DEMO_PASSWORD", "one-off")
+    doc = external() if external_stack else minimal()
+    doc["stack"]["servers"][next(iter(doc["stack"]["servers"]))]["url"] = url
+    with pytest.raises(config.ConfigError, match=message):
+        config.load(write(tmp_path, doc), write=False)
+
+
 def test_tilde_means_the_host_home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOST_HOME", "/Users/someone")
     assert config.expand_user("~/lic/x.mattermost-license") == "/Users/someone/lic/x.mattermost-license"

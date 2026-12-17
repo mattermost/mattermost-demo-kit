@@ -121,7 +121,7 @@ async function startDisplay() {
 async function openWindow(name: string, box: {x: number; y: number; w: number; h: number}, url: string, win?: Win) {
     // Chromium reads window position and size in device-independent pixels.
     const scale = win?.scale ?? 1;
-    const hostRules = Object.values(cfg.stack.servers).map((s) => `MAP ${s.host} ${cfg.host}`).join(', ');
+    const hostRules = Object.values(cfg.stack.servers).filter((s) => !s.remote).map((s) => `MAP ${s.host} ${cfg.host}`).join(', ');
     const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), `demo-${name}-`)), {
         headless: false,
         viewport: null,

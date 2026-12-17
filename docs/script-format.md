@@ -85,6 +85,7 @@ stack:
 - `cast` is optional and only names people in the stage header.
 - Only users who can sign in with `password` can act: actions with another `user:` (such as `api_post`) fail unless the server lets that user sign in too.
 - The demo folder can live outside the kit: `bin/demo --demo /path/to/demo <command>` mounts it at the same path.
+- A server that isn't on this machine (a tunnel, a cloud instance) takes `url: https://<host>` instead of `port`; the browser and the API both use that address. `url: ${DEMO_SITE_URL:-}` films the local port unless the variable is set.
 
 ### hooks/setup.py
 

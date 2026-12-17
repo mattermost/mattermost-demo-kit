@@ -73,6 +73,9 @@ def doctor(cfg=None) -> bool:
     if cfg:
         host = cfg["host"]
         for name, s in cfg["stack"]["servers"].items():
+            if s["remote"]:
+                note(True, f"{name}: {s['url']} (not checked here)")
+                continue
             busy = socket.socket().connect_ex((host, s["port"])) == 0
             if cfg["stack"]["external"]:
                 note(busy, f"port {s['port']} ({name}): {'answering' if busy else 'nothing there yet; start the external server'}")

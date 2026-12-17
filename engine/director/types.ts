@@ -30,7 +30,8 @@ export type DemoConfig = {
         external: boolean;       // the servers belong to something else: no admin, no pre-roll posts
         api_user: string;        // who the director signs in as for lookups: admin, or the camera user when external
         license?: string;
-        servers: Record<string, {host: string; port: number; url: string; api: string; site_name: string}>;
+        // remote: reached at its own url (stack.servers.<name>.url), not through a published port
+        servers: Record<string, {host: string; port?: number; url: string; api: string; site_name: string; remote: boolean}>;
     };
     cast: Record<string, {server: string; name: string; role?: string}>;
     preroll: {

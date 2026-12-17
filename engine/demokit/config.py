@@ -157,15 +157,28 @@ def load(demo: Path, write=True) -> dict:
     if not servers:
         raise ConfigError("stack.servers needs at least one server")
     for name, s in servers.items():
-        if "port" not in s:
-            raise ConfigError(f"stack.servers.{name}.port is required")
-        s.setdefault("host", f"{name}.test")
         s.setdefault("site_name", name)
         s.setdefault("theme", "denim")
         s.setdefault("env", {})
         s.setdefault("config", {})
-        s["url"] = f"http://{s['host']}:{s['port']}"
-        s["api"] = f"http://{host}:{s['port']}"
+        if s.get("url"):
+            # A server elsewhere (a tunnel, a cloud instance): the browser and the API both use its own address.
+            if not stack["external"]:
+                raise ConfigError(f"stack.servers.{name}.url needs stack.external: true")
+            m = re.match(r"^(https?)://([^/:]+)(?::\d+)?/?$", s["url"])
+            if not m:
+                raise ConfigError(f"stack.servers.{name}.url must be http(s)://host[:port], not {s['url']!r}")
+            s["url"] = s["api"] = s["url"].rstrip("/")
+            s["host"] = m.group(2)
+            s["remote"] = True
+            s.pop("port", None)
+        else:
+            if "port" not in s:
+                raise ConfigError(f"stack.servers.{name}.port is required")
+            s.setdefault("host", f"{name}.test")
+            s["url"] = f"http://{s['host']}:{s['port']}"
+            s["api"] = f"http://{host}:{s['port']}"
+            s["remote"] = False
         if isinstance(s["theme"], str):
             if s["theme"] not in THEMES:
                 raise ConfigError(f"unknown theme {s['theme']}; use one of {', '.join(THEMES)} or a theme dict")
