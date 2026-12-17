@@ -138,12 +138,16 @@ async function openWindow(name: string, box: {x: number; y: number; w: number; h
     contexts.push(context);
     await context.addInitScript({path: join(HERE, 'stage/cursor.js')});
     if (win?.kind === 'mattermost') {
-        // An external stack may leave the "open in the desktop app?" page on.
+        // An external stack may leave the "open in the desktop app?" page and the browser notification
+        // banner on.
         await context.addInitScript(() => localStorage.setItem('__landingPageSeen__', 'true'));
+        const server = cfg.stack.servers[win.server!];
+        if (cfg.stack.external) {
+            await context.grantPermissions(['notifications'], {origin: server.url});
+        }
         // Log in where the API is reachable, then hand the browser the session cookies for the server's
         // own host name (Playwright's request API ignores --host-resolver-rules). Mattermost sets the
         // cookies only for requests that look like the web app's (X-Requested-With).
-        const server = cfg.stack.servers[win.server!];
         const r = await fetch(`${server.api}/api/v4/users/login`, {
             method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'},
             body: JSON.stringify({login_id: win.user, password: cfg.stack.password}),
