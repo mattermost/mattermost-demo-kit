@@ -300,7 +300,11 @@ const markers = {
     scenes: [] as Array<{id: string; title: string; kind: 'stage' | 'card'; start: number; end: number; narration: number}>,
     zooms: [] as Array<{scene: string; start: number; hold: number; rect: Rect; level?: string}>,
     actions: [] as Array<{scene: string; t: number; action: string}>,
+    cuts: [] as Array<{scene: string; start: number; end: number}>,
 };
+// A `cut: true` action keeps this much of its wait on each side of the cut.
+const CUT_KEEP_HEAD = 0.6;
+const CUT_KEEP_TAIL = 0.4;
 async function stageRect(win: string, target: Locator): Promise<Rect> {
     const b = await target.boundingBox();
     if (!b) {
@@ -366,6 +370,21 @@ async function run(scene: Scene, a: Action) {
     }
     markers.actions.push({scene: scene.id, t: at(), action: verb});
     log(`${scene.id} ${verb} ${p && typeof p === 'object' ? String(p.text ?? p.contains ?? p.ref ?? p.emoji ?? p.path ?? p.selector ?? '').slice(0, 50) : p}`);
+    const began = at();
+    await perform(scene, verb, p);
+    if (PACED && p && typeof p === 'object' && p.cut) {
+        // The edit drops this stretch of the wait; the narration clock skips it too, so later cues still land.
+        const start = began + CUT_KEEP_HEAD;
+        const end = at() - CUT_KEEP_TAIL;
+        if (end - start > 0.5) {
+            markers.cuts.push({scene: scene.id, start, end});
+            sceneStart += (end - start) * 1000;
+            log(`${scene.id} cut ${(end - start).toFixed(1)}s of waiting`);
+        }
+    }
+}
+
+async function perform(scene: Scene, verb: string, p: any) {
     const win = p?.window as string;
 
     if (hook.actions?.[verb]) {

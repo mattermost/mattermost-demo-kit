@@ -151,19 +151,25 @@ def card_frames(spec, seconds, OW, OH, fps, B):
         yield np.clip(f, 0, 255).astype(np.uint8)
 
 
-def capture_frames(capture: Path, begin, count, sw, sh):
-    """`count` capture frames from `begin`, holding the last one if the file runs short."""
+def capture_frames(capture: Path, begin, count, sw, sh, cuts=()):
+    """`count` capture frames from `begin`, skipping the cuts and holding the last frame if the file runs short."""
+    skipped = sum(round((c["end"] - c["start"]) * CAPTURE_FPS) + 1 for c in cuts)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{begin:.3f}", "-i", str(capture),
-                          "-vf", f"fps={CAPTURE_FPS}", "-frames:v", str(count),
+                          "-vf", f"fps={CAPTURE_FPS}", "-frames:v", str(count + skipped),
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-    size, last = sw * sh * 3, None
+    size, last, k, sent = sw * sh * 3, None, 0, 0
     try:
-        for _ in range(count):
+        while sent < count:
             buf = p.stdout.read(size)
+            t = begin + k / CAPTURE_FPS
+            k += 1
             if len(buf) == size:
+                if any(c["start"] <= t < c["end"] for c in cuts):
+                    continue
                 last = np.frombuffer(buf, np.uint8).reshape(sh, sw, 3)
             if last is None:
                 raise RuntimeError(f"no frames in {capture} at {begin:.2f}s")
+            sent += 1
             yield last
     finally:
         p.stdout.close()
@@ -193,9 +199,9 @@ def camera_keys(zooms, begin, lower_thirds, sw, sh):
     return rs.normalize_keys(keys)
 
 
-def stage_frames(capture, begin, seconds, keys, supers, sw, sh, OW, OH, fps):
+def stage_frames(capture, begin, seconds, keys, supers, sw, sh, OW, OH, fps, cuts=()):
     n = round(seconds * fps)
-    src = capture_frames(capture, begin, max(1, round(seconds * CAPTURE_FPS)), sw, sh)
+    src = capture_frames(capture, begin, max(1, round(seconds * CAPTURE_FPS)), sw, sh, cuts)
     cur, si = None, -1
     for i in range(n):
         want = i * CAPTURE_FPS // fps
@@ -343,7 +349,8 @@ def assemble(cfg, take=None, draft=False):
     if not markers.get("record"):
         raise RuntimeError(f"{take} is a rehearsal, not a recorded take")
     shift = sync_offset(take / "capture.mp4", markers.get("sync", 0), sw)
-    for item in markers["scenes"] + markers["zooms"]:
+    cuts = markers.get("cuts", [])
+    for item in markers["scenes"] + markers["zooms"] + cuts:
         item["start"] += shift
         if "end" in item:
             item["end"] += shift
@@ -375,29 +382,36 @@ def assemble(cfg, take=None, draft=False):
         else:
             begin = recorded[item[0]]["start"] - CLIP_HEAD
             end = recorded[item[-1]]["end"] + CLIP_TAIL
-            seconds = end - begin
-            zooms = [z for z in markers["zooms"] if begin <= z["start"] < end]
+            seg_cuts = [c for c in cuts if begin <= c["start"] and c["end"] <= end]
+
+            def rel(t, begin=begin, seg_cuts=seg_cuts):
+                """Seconds into this run of the cut, with the cut waits taken out."""
+                return t - begin - sum(min(c["end"], t) - c["start"] for c in seg_cuts if c["start"] < t)
+
+            seconds = rel(end)
+            zooms = [dict(z, start=rel(z["start"])) for z in markers["zooms"] if begin <= z["start"] < end]
             sups = []
             for sid in item:
                 sup = scenes[sid].get("super")
                 if not sup:
                     continue
-                a, b = recorded[sid]["start"] - begin, recorded[sid]["end"] - begin
-                s, e = lower_third_times(a, b, sup, [z["start"] - begin for z in zooms if z["scene"] == sid])
+                a, b = rel(recorded[sid]["start"]), rel(recorded[sid]["end"])
+                s, e = lower_third_times(a, b, sup, [z["start"] for z in zooms if z["scene"] == sid])
                 sups.append({"type": "lower_third", "label": sup["label"], "text": sup["text"], "start": s, "end": e})
             if cfg["stage"].get("tag"):
                 sups.append({"type": "tag", "text": cfg["stage"]["tag"], "start": 0.4, "end": seconds - 0.1})
-            keys = camera_keys(zooms, begin, [s for s in sups if s["type"] == "lower_third"], sw, sh)
+            keys = camera_keys(zooms, 0, [s for s in sups if s["type"] == "lower_third"], sw, sh)
             supers = [Super(s, B, OW, OH) for s in sups]
-            frames = (lambda begin=begin, seconds=seconds, keys=keys, supers=supers:
-                      stage_frames(take / "capture.mp4", begin, seconds, keys, supers, sw, sh, OW, OH, fps))
+            frames = (lambda begin=begin, seconds=seconds, keys=keys, supers=supers, seg_cuts=seg_cuts:
+                      stage_frames(take / "capture.mp4", begin, seconds, keys, supers, sw, sh, OW, OH, fps, seg_cuts))
             for sid in item:
-                starts[sid] = t0 + recorded[sid]["start"] - begin
+                starts[sid] = t0 + rel(recorded[sid]["start"])
             for z in zooms:
-                a = t0 + z["start"] - begin
+                a = t0 + z["start"]
                 zoom_windows.append((a, a + z["hold"] + 2 * ZOOM_RAMP))
             super_windows += [(t0 + s["start"], t0 + s["end"]) for s in sups if s["type"] == "lower_third"]
-            label = f"stage {','.join(item)} ({len(zooms)} zooms, {len(sups)} supers)"
+            cut_note = f", {sum(c['end'] - c['start'] for c in seg_cuts):.1f}s of waits cut" if seg_cuts else ""
+            label = f"stage {','.join(item)} ({len(zooms)} zooms, {len(sups)} supers{cut_note})"
         count = round(seconds * fps)
         segs.append({"kind": kind, "label": label, "frames": frames, "count": count, "start": at_frame,
                      "ids": [item["id"]] if kind == "card" else item})

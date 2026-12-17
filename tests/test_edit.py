@@ -93,3 +93,12 @@ def test_plan_segments_splits_stage_runs_around_cards():
     segs = edit.plan_segments(scenes, {"b": 1, "c": 1, "e": 1})
     assert [(k, v if k == "stage" else v["id"]) for k, v in segs] == [
         ("card", "a"), ("stage", ["b", "c"]), ("card", "d"), ("stage", ["e"])]
+
+
+def test_capture_frames_skip_cut_waits(tmp_path):
+    clip = tmp_path / "count.mp4"
+    edit.ff("-f", "lavfi", "-i", "color=c=black:s=16x16:r=30:d=2,geq=lum='20+N*3':cb=128:cr=128",
+            "-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv444p", clip)
+    frames = list(edit.capture_frames(clip, 0, 30, 16, 16, cuts=[{"start": 0.5, "end": 1.0}]))
+    shown = [round((int(f[8, 8].mean()) * 219 / 255 + 16 - 20) / 3) for f in frames]
+    assert shown == list(range(15)) + list(range(30, 45))

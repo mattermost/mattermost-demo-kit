@@ -217,6 +217,11 @@ phrase, from `out/voice/words.json`) and `lead: <seconds>` (start that much
 earlier). Without `at`, an action follows the previous one. Pacing applies only
 to `make record`; `make rehearse` runs flat out.
 
+`cut: true` on an action, usually a wait for something slow such as an AI
+answer, cuts its middle from the video: the picture jumps from the start of the
+wait to its end, and the narration carries on over the join. Later `at:` cues
+in the scene are timed as if the wait were that short.
+
 ### Built-in actions
 
 Posts go to the action's window's channel. API actions can use
